@@ -1,9 +1,12 @@
-data/
-dist/
-runs/
-generated/
-preflight/
-.venv/
+# anchored to this directory: a bare "data/" also matched the source package src/raresimdiff/data/
+/data/
+/dist/
+/runs/
+/campaigns/
+/generated/
+/preflight/
+/.venv/
+MUJOCO_LOG.TXT
 __pycache__/
 *.egg-info/
 .pytest_cache/
