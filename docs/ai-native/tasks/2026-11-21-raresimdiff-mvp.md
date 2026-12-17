@@ -97,3 +97,26 @@ Kiểm tra trên **bundle sẽ push** (`raresimdiff_gpu_bundle.tar.zst`, sha256 
 | Epoch tính lại | 419,1 theo mẫu; 419,6 theo cách trainer đếm (drop-last) | global batch hiệu dụng 512 × 2 = 1024; 30.000 × 1024 = 30.720.000 mẫu / 73.295; trainer: 143 micro-batch/epoch, 60.000 micro-batch |
 
 Ghi chú: báo cáo trước ghi "≈ 420 epoch"; số chính xác là 419,1/419,6. Không đổi cấu hình model, không tạo lại dataset, không chạy GPU.
+
+## Cập nhật 2026-12-17: campaign một lần chạy (toàn bộ project)
+
+**TIP:** Mục tiêu: một lần chạy GPU duy nhất hoàn thành cả project (train diffusion + nghiên cứu downstream + báo cáo) để có kết quả định lượng cho CV.
+AC-C1 code campaign + RL có test; AC-C2 pilot CPU chứng minh policy học được; AC-C3 ước tính thời gian dựa trên số đo; AC-C4 cấu hình diffusion đã duyệt không đổi; AC-C5 bundle mới qua G6 + audit.
+
+| AC | Kết quả | Evidence |
+|---|---|---|
+| AC-C1 | PASS | `rl/` (env residual, vec env spawn, PPO, pools, evaluation + bootstrap), `campaign.py`, `run_campaign_once.sh`; 57/57 test pass (8 test mới, gồm smoke end-to-end campaign) |
+| AC-C2 | PASS (pilot, 1 seed) | Pilot 3 trên 800 scenario TEST: tổng 60,5 % vs baseline 59,9 %; severity 0,75–1: 25,3 % vs 17,7 %; có regression ở severity thấp (88,7 % vs 96,1 %) và va chạm (21 % vs 13 %) |
+| AC-C3 | PASS (ước tính) | Đo trên 4 nhân: PPO 1.336 quyết định/s, eval 1.408/s, validation 61 scenario/s → downstream ≈ 4,9 h ở máy này; bảng ngoại suy theo số nhân ở `docs/CAMPAIGN.md` (ESTIMATED) |
+| AC-C4 | PASS | training hash vẫn `2236948f…`; `model.yaml`, `gpu_4090.yaml`, `dataset.yaml` không đổi; run id diffusion `official_ebd25f7709` |
+| AC-C5 | PASS | G0–G6 GO; bundle sha256 `820cf95409b2b67e049c08f967bc8555c72814a851946cf901519264b84bc9de` (113 file); audit: dữ liệu = bản gốc, 0 hit secret |
+
+**Lỗi phát hiện và đã sửa:**
+1. `.gitignore` có mẫu `data/` làm git bỏ qua package mã nguồn `src/raresimdiff/data/` (5 file): code trên GitHub thiếu package này (bundle không bị ảnh hưởng). Đã khôi phục từ bundle (khớp checksum) và neo `.gitignore` về thư mục gốc.
+2. `MUJOCO_LOG.TXT` (log cảnh báo, không nhạy cảm) bị commit nhầm: đã gỡ khỏi git.
+3. Worker `fork()` từ tiến trình đa luồng có nguy cơ deadlock khi đã khởi tạo CUDA: chuyển sang `spawn`.
+4. Pilot 1 thất bại (nhiễu khám phá 50 Hz phá tác vụ gắp): chuyển sang residual 10 Hz + nhiễu khởi tạo nhỏ.
+
+**Chưa kiểm:** đường chạy CUDA; mở rộng theo số nhân (giả định 80 % hiệu suất); kết quả cuối với 5 seed và 1,2M quyết định mỗi run. Thiên lệch đã biết: tập đánh giá thuộc họ generator thủ tục.
+
+**Trạng thái: `AWAITING_USER_APPROVAL_FOR_GPU_RUN`.**

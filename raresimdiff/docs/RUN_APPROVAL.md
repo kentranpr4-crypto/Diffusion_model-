@@ -16,3 +16,14 @@
 | number of training runs | ONE (a second independent run needs new approval) |
 
 Wall-clock time and GPU memory on the 4090 are NOT known yet; the preflight probe reports the measured memory (see GPU_DEPLOY.md).
+
+## Downstream campaign (`bash run_campaign_once.sh`, docs/CAMPAIGN.md)
+
+| item | value |
+|---|---|
+| arms | base_only {'base': 1.0}, procedural {'base': 0.5, 'proc_extra': 0.5}, diffusion {'base': 0.5, 'diff_extra': 0.5} |
+| seeds | [0, 1, 2, 3, 4] -> 15 residual-PPO runs |
+| budget per run | 1,200,000 policy decisions (x5 = 6,000,000 control steps) |
+| extra pools | 20,000 requested rare scenarios each, severity [0.6, 1.0] |
+| evaluation | 3,000 TEST + 3,000 OOD held-out scenarios, deterministic, bootstrap CIs |
+| time limit | refuses to start if the measured estimate exceeds 30 h |

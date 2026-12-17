@@ -8,7 +8,7 @@ from .utils.hashing import sha256_file, sha256_bytes
 from .utils.io import write_json
 
 SRC_DIRS = ("src", "configs", "scripts", "docs", "tests")
-TOP_FILES = ("run_gpu_once.sh", "pyproject.toml", "README.md", "requirements.lock", "requirements.txt")
+TOP_FILES = ("run_gpu_once.sh", "run_campaign_once.sh", "pyproject.toml", "README.md", "requirements.lock", "requirements.txt")
 SKIP_PARTS = {"__pycache__", ".pytest_cache", ".git", ".venv", "runs", "dist", "generated", ".mypy_cache", "egg-info"}
 DATA_REQUIRED = ("tensors_train.npz", "tensors_val.npz", "tensors_test.npz", "tensors_ood_test.npz",
                  "preprocessing_stats.json", "dataset_manifest.json")
@@ -69,6 +69,23 @@ def write_run_approval(root: Path, data_dir: Path) -> Path:
 | number of training runs | ONE (a second independent run needs new approval) |
 
 Wall-clock time and GPU memory on the 4090 are NOT known yet; the preflight probe reports the measured memory (see GPU_DEPLOY.md).
+"""
+    camp = root / "configs" / "campaign.yaml"
+    if camp.exists():
+        import yaml
+        c = yaml.safe_load(camp.read_text())
+        n_runs = len(c["arms"]) * len(c["seeds"])
+        txt += f"""
+## Downstream campaign (`bash run_campaign_once.sh`, docs/CAMPAIGN.md)
+
+| item | value |
+|---|---|
+| arms | {", ".join(f"{k} {v}" for k, v in c["arms"].items())} |
+| seeds | {c["seeds"]} -> {n_runs} residual-PPO runs |
+| budget per run | {c["ppo"]["total_steps"]:,} policy decisions (x{c["ppo"]["action_repeat"]} = {c["ppo"]["total_steps"] * c["ppo"]["action_repeat"]:,} control steps) |
+| extra pools | {c["pools"]["extra_n"]:,} requested rare scenarios each, severity {c["pools"]["extra_severity"]} |
+| evaluation | {c["pools"]["eval_test_n"]:,} TEST + {c["pools"]["eval_ood_n"]:,} OOD held-out scenarios, deterministic, bootstrap CIs |
+| time limit | refuses to start if the measured estimate exceeds {c["campaign"]["max_hours"]} h |
 """
     p = root / "docs" / "RUN_APPROVAL.md"
     p.write_text(txt)

@@ -15,7 +15,8 @@ python -m pytest                                                                
 scripts/local_preflight.sh                                                            # gates G0..G5
 scripts/package_for_gpu.sh                                                            # bundle + gate G6
 ```
-GPU run: see `docs/GPU_DEPLOY.md` (`bash run_gpu_once.sh`).
+GPU run of the WHOLE project (one launch): `bash run_campaign_once.sh` — diffusion training, scenario pools, residual-PPO study
+(3 arms × 5 seeds), held-out evaluation and an auto-generated report with CIs. See `docs/CAMPAIGN.md` and `docs/GPU_DEPLOY.md`.
 
 Generation after training:
 ```bash

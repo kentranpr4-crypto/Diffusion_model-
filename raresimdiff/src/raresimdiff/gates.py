@@ -87,7 +87,7 @@ def gate_g4() -> Dict:
 
 
 def gate_g5() -> Dict:
-    r = _pytest(["tests/integration"])
+    r = _pytest(["tests/integration", "tests/rl"])
     return {"name": "G5 end-to-end pipeline", "pytest": r, "ok": r["returncode"] == 0 and r["failed"] == 0,
             "note": "random-weight samples are structural smoke evidence only, never evidence of learned capability"}
 
@@ -115,7 +115,8 @@ def gate_g6(bundle: str, data_dir: str, config_dir: str = "configs") -> Dict:
             "scripts/train_one_shot.sh", "scripts/evaluate_model.sh", "scripts/generate_scenarios.sh",
             "scripts/export_policy_dataset.sh", "scripts/setup_env.sh",
             "src/raresimdiff/training/run_official.py", "src/raresimdiff/training/gpu_preflight.py",
-            "src/raresimdiff/generate.py"] + [f"data/{Path(data_dir).name}/{x}" for x in DATA_REQUIRED]
+            "src/raresimdiff/generate.py", "run_campaign_once.sh", "configs/campaign.yaml", "scripts/run_campaign.sh",
+            "src/raresimdiff/campaign.py", "src/raresimdiff/rl/ppo.py", "src/raresimdiff/rl/env.py", "docs/CAMPAIGN.md"] + [f"data/{Path(data_dir).name}/{x}" for x in DATA_REQUIRED]
     missing = [n for n in need if prefix + n not in files]
     c["required_files_present"] = not missing
     d["missing_files"] = missing
@@ -147,6 +148,9 @@ def gate_g6(bundle: str, data_dir: str, config_dir: str = "configs") -> Dict:
     txt = run["data"].decode() if run else ""
     c["launcher_checks_cuda_and_vram"] = "gpu_preflight" in txt and "sha256sum" in txt
     c["launcher_executable"] = bool(run) and bool(run["mode"] & 0o111)
+    camp = files.get(prefix + "run_campaign_once.sh")
+    c["campaign_launcher_checks_and_executable"] = bool(camp) and bool(camp["mode"] & 0o111) and \
+        "--estimate-only" in camp["data"].decode() and "sha256sum" in camp["data"].decode()
     cfg = load_config(config_dir)
     c["training_config_frozen"] = (prefix + "configs/gpu_4090.yaml") in files and \
         files[prefix + "configs/gpu_4090.yaml"]["sha256"] == sha256_file(Path(config_dir) / "gpu_4090.yaml")

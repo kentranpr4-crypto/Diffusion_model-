@@ -46,7 +46,7 @@ def simulate_candidates(cands: List[Candidate], workers: int = 1, rollout: bool 
     if workers <= 1:
         outs = [_work(j) for j in jobs]
     else:
-        with mp.get_context("fork").Pool(workers) as pool:
+        with mp.get_context("spawn").Pool(workers) as pool:  # spawn: CUDA-safe
             outs = pool.map(_work, jobs)
     flat = [x for o in outs for x in o]
     final = []

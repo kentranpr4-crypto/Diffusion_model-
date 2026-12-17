@@ -12,7 +12,7 @@ At matched (event, severity) conditions (default 4 events × 4 severities × 200
 Diverse or novel scenarios are **not** automatically useful for learning. Reading rule: the learned generator "adds coverage" only if, at equal accepted
 counts, it increases rare-cell coverage or high-severity mass **without** a larger reject rate or memorisation. Otherwise report "no added value".
 
-## B. Downstream robot-learning study (to be run after the official training; NOT executed in the MVP)
+## B. Downstream robot-learning study (implemented: `campaign.py`, `rl/`; executed by `run_campaign_once.sh`, see CAMPAIGN.md)
 Fix: simulator, robot, task set, evaluation scenarios, policy architecture, optimiser, total number of gradient steps, seeds (≥5).
 
 | Arm | Training data |

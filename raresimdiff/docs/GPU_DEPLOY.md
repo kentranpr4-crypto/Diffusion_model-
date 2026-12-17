@@ -1,5 +1,9 @@
 # GPU deployment: one official run on an RTX 4090 (24 GB)
 
+> **Whole project in one launch:** use `bash run_campaign_once.sh` (diffusion training + downstream policy study + report;
+> see `docs/CAMPAIGN.md`). `bash run_gpu_once.sh` trains only the diffusion model; both use the same official diffusion run.
+> Measure first: `bash run_campaign_once.sh --estimate-only`. Resume: `bash run_campaign_once.sh --resume`.
+
 Do **not** run anything below until you have approved the exact dataset, configuration and compute budget printed in `docs/RUN_APPROVAL.md`
 (bundled) / the task report. Nothing here starts automatically.
 

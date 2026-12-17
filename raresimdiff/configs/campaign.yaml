@@ -1,0 +1,46 @@
+# ONE launch = the whole project: diffusion training (unchanged official config) -> scenario pools -> downstream
+# residual-PPO study (3 arms x seeds) -> held-out evaluation -> report. Resumable per stage; never overwrites a finished campaign.
+campaign:
+  name: rare_campaign
+  seed: 2026
+  max_hours: 30            # preflight refuses to start if the measured-time estimate exceeds this
+pools:
+  base_train_max: null     # null = all 73,295 TRAIN scenarios
+  extra_n: 20000           # requested rare scenarios per extra pool (same (event, severity) requests for both)
+  extra_severity: [0.6, 1.0]
+  extra_event_weights: {object_slip: 0.30, moving_obstacle: 0.30, perception_degradation: 0.20, slip_and_perception: 0.20}
+  max_rounds: 4            # re-request rejected samples up to this many rounds
+  ddim_steps: 50
+  cfg_scale: 1.5
+  eval_test_n: 3000        # held-out TEST parents
+  eval_ood_n: 3000         # held-out OOD parents
+  rare_threshold: 0.7      # "rare challenge" subset = eval scenarios with severity >= this
+arms:                      # sampling mixture of training episodes per arm (equal PPO budget for every arm)
+  base_only: {base: 1.0}
+  procedural: {base: 0.5, proc_extra: 0.5}
+  diffusion: {base: 0.5, diff_extra: 0.5}
+seeds: [0, 1, 2, 3, 4]
+ppo:
+  total_steps: 1200000     # policy DECISIONS per (arm, seed) run (10 Hz; x action_repeat = 6,000,000 control steps)
+  n_workers: auto          # auto = CPU cores - 1
+  envs_per_worker: 8
+  rollout_len: 128
+  gamma: 0.99
+  gae_lambda: 0.95
+  lr: 0.0003
+  update_epochs: 5
+  n_minibatches: 8
+  clip_coef: 0.2
+  vf_coef: 0.5
+  ent_coef: 0.0
+  max_grad_norm: 0.5
+  target_kl: 0.03
+  hidden: 256
+  init_log_std: -2.5       # measured on CPU: larger i.i.d. exploration noise destroys grasping
+  reward_scale: 0.1
+  residual_scale: [0.3, 0.3, 0.3, 0.3, 0.3, 0.5]
+  action_repeat: 5         # residual decided at 10 Hz, baseline runs at 50 Hz
+  ckpt_every_updates: 25
+evaluation:
+  workers: auto
+  n_boot: 2000
