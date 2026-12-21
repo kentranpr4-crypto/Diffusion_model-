@@ -1,0 +1,301 @@
+{
+  "done": [
+    "diffusion",
+    "pools",
+    "ppo",
+    "policy_eval",
+    "report"
+  ],
+  "stage_info": {
+    "diffusion": {
+      "checkpoint": "runs/official_ebd25f7709/best.safetensors",
+      "generator_eval": {
+        "learned": {
+          "baseline_failure_rate": 0.5448477210430199,
+          "condition_event_accuracy": 1.0,
+          "condition_severity_mae": 0.006750861366043833,
+          "coverage_cells_fraction": 0.069091796875,
+          "diversity_mean_l1": 0.1723540835082531,
+          "memorization_rate": 0.045498619845115953,
+          "novelty_nn_median": 0.06407327437773347,
+          "rare_cell_coverage": 0.006290222062935548,
+          "repair_mean": 0.0019095050678717956,
+          "sim_instability_rate": 0.04,
+          "valid_ratio": 0.9206249999999999
+        },
+        "procedural": {
+          "baseline_failure_rate": 0.5701310989365969,
+          "condition_event_accuracy": 0.9993686707649925,
+          "condition_severity_mae": 0.05705474643796003,
+          "coverage_cells_fraction": 0.093017578125,
+          "diversity_mean_l1": 0.1768664726987481,
+          "memorization_rate": 0.04503965736040609,
+          "novelty_nn_median": 0.06593371601775289,
+          "rare_cell_coverage": 0.007614116652578192,
+          "repair_mean": 0.0,
+          "sim_instability_rate": 0.0359375,
+          "valid_ratio": 0.9625
+        }
+      },
+      "run_dir": "runs/official_ebd25f7709",
+      "training": {
+        "best_step": 6000,
+        "best_val": 0.26050955796262343,
+        "n_params": 7524382,
+        "skipped_steps": 0,
+        "status": "completed",
+        "step": 30000
+      }
+    },
+    "policy_eval": {
+      "n_jobs": 32
+    },
+    "pools": {
+      "base": {
+        "events": {
+          "moving_obstacle": 22514,
+          "nominal": 7237,
+          "object_slip": 16830,
+          "perception_degradation": 14455,
+          "slip_and_perception": 12259
+        },
+        "n": 73295,
+        "path": "base.npz",
+        "severity_mean": 0.48458877205848694,
+        "sha256": "734910f60e2b55b735d8331c0b4d4c16b90c1151b54043a951a51ee7e9ee5a04"
+      },
+      "diff_extra": {
+        "events": {
+          "moving_obstacle": 5994,
+          "nominal": 0,
+          "object_slip": 5997,
+          "perception_degradation": 4020,
+          "slip_and_perception": 3978
+        },
+        "generation": {
+          "accept_rate_first_round": null,
+          "acceptance_overall": 0.8786759857576157,
+          "accepted": 19989,
+          "generated": 22749,
+          "kind": "diffusion",
+          "reject_reasons": {
+            "EVENT_DRYRUN_UNSTABLE": 1350,
+            "EVENT_INFEASIBLE": 3,
+            "OBJ_OVERLAP": 14,
+            "OBSTACLE_OVERLAP": 1324,
+            "UNSTABLE_SETTLE": 72
+          },
+          "requested": 20000,
+          "rounds": 4,
+          "shortfall": 11
+        },
+        "n": 19989,
+        "path": "diff_extra.npz",
+        "severity_mean": 0.7992714643478394,
+        "sha256": "ba050fac61a5b950143d59114ba4ef91245f576550841e279c187435f73569f4"
+      },
+      "eval_ood": {
+        "events": {
+          "moving_obstacle": 892,
+          "nominal": 297,
+          "object_slip": 737,
+          "perception_degradation": 582,
+          "slip_and_perception": 492
+        },
+        "n": 3000,
+        "path": "eval_ood.npz",
+        "severity_mean": 0.7603904604911804,
+        "sha256": "f3603e2bc502198ee7fff4d0754926fcfdc07f1f5c64de264b9468a73663eff5"
+      },
+      "eval_test": {
+        "events": {
+          "moving_obstacle": 940,
+          "nominal": 271,
+          "object_slip": 682,
+          "perception_degradation": 598,
+          "slip_and_perception": 509
+        },
+        "n": 3000,
+        "path": "eval_test.npz",
+        "severity_mean": 0.49891749024391174,
+        "sha256": "b8e652ca9f94b0080bec657f133d662a80f531902a538a9e4a2f44050c171496"
+      },
+      "proc_extra": {
+        "events": {
+          "moving_obstacle": 6002,
+          "nominal": 0,
+          "object_slip": 5999,
+          "perception_degradation": 4020,
+          "slip_and_perception": 3978
+        },
+        "generation": {
+          "accept_rate_first_round": null,
+          "acceptance_overall": 0.9386117238466232,
+          "accepted": 19999,
+          "generated": 21307,
+          "kind": "procedural",
+          "reject_reasons": {
+            "EVENT_DRYRUN_UNSTABLE": 1251,
+            "EVENT_INFEASIBLE": 5,
+            "OBSTACLE_OVERLAP": 43,
+            "UNSTABLE_SETTLE": 14
+          },
+          "requested": 20000,
+          "rounds": 4,
+          "shortfall": 1
+        },
+        "n": 19999,
+        "path": "proc_extra.npz",
+        "severity_mean": 0.7986637949943542,
+        "sha256": "7cfa0f5776da08755e1f608813f7999e2b39608602425d868bdf565eb01617d6"
+      }
+    },
+    "ppo": {
+      "base_only_s0": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 84.25108194351196
+      },
+      "base_only_s1": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 83.87988114356995
+      },
+      "base_only_s2": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 83.88197302818298
+      },
+      "base_only_s3": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 84.66390013694763
+      },
+      "base_only_s4": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 84.51392316818237
+      },
+      "diffusion_s0": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 85.25310587882996
+      },
+      "diffusion_s1": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 84.48794078826904
+      },
+      "diffusion_s2": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 85.29318523406982
+      },
+      "diffusion_s3": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 85.17401576042175
+      },
+      "diffusion_s4": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 84.79284501075745
+      },
+      "procedural_s0": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 85.20904850959778
+      },
+      "procedural_s1": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 85.97509169578552
+      },
+      "procedural_s2": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 84.97361707687378
+      },
+      "procedural_s3": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 85.08427834510803
+      },
+      "procedural_s4": {
+        "batch": 31744,
+        "global_step": 1174528,
+        "n_updates": 37,
+        "num_envs": 248,
+        "status": "completed",
+        "updates": 37,
+        "wall_s": 86.47317385673523
+      }
+    },
+    "report": {
+      "report": "REPORT.md"
+    }
+  },
+  "stage_seconds": {
+    "diffusion": 1122.9767212867737,
+    "policy_eval": 392.96372866630554,
+    "pools": 89.5669937133789,
+    "ppo": 1476.6477823257446,
+    "report": 4.771603584289551
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "batch": 31744,
+  "global_step": 1174528,
+  "n_updates": 37,
+  "num_envs": 248,
+  "status": "completed",
+  "updates": 37,
+  "wall_s": 84.48794078826904
+}

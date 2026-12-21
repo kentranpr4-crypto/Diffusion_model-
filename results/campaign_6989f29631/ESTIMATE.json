@@ -1,0 +1,21 @@
+{
+  "diffusion_probe_on_gpu": true,
+  "estimate_hours": {
+    "diffusion_eval_h": 0.045664862738715284,
+    "diffusion_train_h": 1.961819330851237,
+    "n_ppo_runs": 15,
+    "policy_eval_h": 0.07789780617997531,
+    "pools_h": 0.18523907661437988,
+    "ppo_h": 0.357880740256239,
+    "total_h": 2.6285018166405467
+  },
+  "measurements": {
+    "avg_episode_len": 40.11205862758161,
+    "cpu_count": 32,
+    "cuda": true,
+    "ppo_train_env_steps_per_s": 13971.134619929673,
+    "rollout_env_steps_per_s": 15257.238927516219,
+    "validation_scenarios_per_s": 80.97643474668222
+  },
+  "preflight_ok": true
+}

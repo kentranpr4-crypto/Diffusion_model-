@@ -1,0 +1,45 @@
+{
+  "evaluation_summary": {
+    "learned": {
+      "baseline_failure_rate": 0.5448477210430199,
+      "condition_event_accuracy": 1.0,
+      "condition_severity_mae": 0.006750861366043833,
+      "coverage_cells_fraction": 0.069091796875,
+      "diversity_mean_l1": 0.1723540835082531,
+      "memorization_rate": 0.045498619845115953,
+      "novelty_nn_median": 0.06407327437773347,
+      "rare_cell_coverage": 0.006290222062935548,
+      "repair_mean": 0.0019095050678717956,
+      "sim_instability_rate": 0.04,
+      "valid_ratio": 0.9206249999999999
+    },
+    "procedural": {
+      "baseline_failure_rate": 0.5701310989365969,
+      "condition_event_accuracy": 0.9993686707649925,
+      "condition_severity_mae": 0.05705474643796003,
+      "coverage_cells_fraction": 0.093017578125,
+      "diversity_mean_l1": 0.1768664726987481,
+      "memorization_rate": 0.04503965736040609,
+      "novelty_nn_median": 0.06593371601775289,
+      "rare_cell_coverage": 0.007614116652578192,
+      "repair_mean": 0.0,
+      "sim_instability_rate": 0.0359375,
+      "valid_ratio": 0.9625
+    }
+  },
+  "identity": {
+    "dataset_fingerprint": "b570009f46e8fb0d5ab341c711d21e2ca8bfe7930ab23754ad11288bc5c48cf1",
+    "identity_hash": "24aab0a92c51061f2ff1d9a8ce836552c4fdd4c922216ff102f04db7ad853432",
+    "run_id": "official_ebd25f7709",
+    "training_hash": "2236948fc650ed47f0d0aded610c5f0787a6cfd96a96ad4deaa03960c7e695c0"
+  },
+  "run_id": "official_ebd25f7709",
+  "training": {
+    "best_step": 6000,
+    "best_val": 0.26050955796262343,
+    "n_params": 7524382,
+    "skipped_steps": 0,
+    "status": "completed",
+    "step": 30000
+  }
+}

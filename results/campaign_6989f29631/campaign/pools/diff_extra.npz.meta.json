@@ -1,0 +1,30 @@
+{
+  "events": {
+    "moving_obstacle": 5994,
+    "nominal": 0,
+    "object_slip": 5997,
+    "perception_degradation": 4020,
+    "slip_and_perception": 3978
+  },
+  "generation": {
+    "accept_rate_first_round": null,
+    "acceptance_overall": 0.8786759857576157,
+    "accepted": 19989,
+    "generated": 22749,
+    "kind": "diffusion",
+    "reject_reasons": {
+      "EVENT_DRYRUN_UNSTABLE": 1350,
+      "EVENT_INFEASIBLE": 3,
+      "OBJ_OVERLAP": 14,
+      "OBSTACLE_OVERLAP": 1324,
+      "UNSTABLE_SETTLE": 72
+    },
+    "requested": 20000,
+    "rounds": 4,
+    "shortfall": 11
+  },
+  "n": 19989,
+  "path": "diff_extra.npz",
+  "severity_mean": 0.7992714643478394,
+  "sha256": "ba050fac61a5b950143d59114ba4ef91245f576550841e279c187435f73569f4"
+}

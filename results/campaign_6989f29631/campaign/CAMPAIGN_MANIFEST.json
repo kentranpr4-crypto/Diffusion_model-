@@ -1,0 +1,90 @@
+{
+  "campaign_id": "campaign_6989f29631",
+  "config": {
+    "arms": {
+      "base_only": {
+        "base": 1.0
+      },
+      "diffusion": {
+        "base": 0.5,
+        "diff_extra": 0.5
+      },
+      "procedural": {
+        "base": 0.5,
+        "proc_extra": 0.5
+      }
+    },
+    "campaign": {
+      "max_hours": 30,
+      "name": "rare_campaign",
+      "seed": 2026
+    },
+    "evaluation": {
+      "n_boot": 2000,
+      "workers": "auto"
+    },
+    "pools": {
+      "base_train_max": null,
+      "cfg_scale": 1.5,
+      "ddim_steps": 50,
+      "eval_ood_n": 3000,
+      "eval_test_n": 3000,
+      "extra_event_weights": {
+        "moving_obstacle": 0.3,
+        "object_slip": 0.3,
+        "perception_degradation": 0.2,
+        "slip_and_perception": 0.2
+      },
+      "extra_n": 20000,
+      "extra_severity": [
+        0.6,
+        1.0
+      ],
+      "max_rounds": 4,
+      "rare_threshold": 0.7
+    },
+    "ppo": {
+      "action_repeat": 5,
+      "ckpt_every_updates": 25,
+      "clip_coef": 0.2,
+      "ent_coef": 0.0,
+      "envs_per_worker": 8,
+      "gae_lambda": 0.95,
+      "gamma": 0.99,
+      "hidden": 256,
+      "init_log_std": -2.5,
+      "lr": 0.0003,
+      "max_grad_norm": 0.5,
+      "n_minibatches": 8,
+      "n_workers": "auto",
+      "residual_scale": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.5
+      ],
+      "reward_scale": 0.1,
+      "rollout_len": 128,
+      "target_kl": 0.03,
+      "total_steps": 1200000,
+      "update_epochs": 5,
+      "vf_coef": 0.5
+    },
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "created_at": 1797833382.052126,
+  "diffusion_identity": {
+    "dataset_fingerprint": "b570009f46e8fb0d5ab341c711d21e2ca8bfe7930ab23754ad11288bc5c48cf1",
+    "identity_hash": "24aab0a92c51061f2ff1d9a8ce836552c4fdd4c922216ff102f04db7ad853432",
+    "run_id": "official_ebd25f7709",
+    "training_hash": "2236948fc650ed47f0d0aded610c5f0787a6cfd96a96ad4deaa03960c7e695c0"
+  }
+}

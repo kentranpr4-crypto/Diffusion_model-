@@ -1,0 +1,136 @@
+== [1/4] package integrity ==
+package integrity OK
+== [2/4] environment ==
+[env] python: /opt/conda/bin/python3 (Python 3.10.13)
+[env] nvidia-smi: NVIDIA GeForce RTX 4090, 24564 MiB, 610.57.04
+[env] driver supports CUDA <= unknown
+[env] creating ./.venv (existing environment is not sufficient)
+ERROR: Ignored the following versions that require a different python version: 2.3.0 Requires-Python >=3.11; 2.3.1 Requires-Python >=3.11; 2.3.2 Requires-Python >=3.11; 2.3.3 Requires-Python >=3.11; 2.3.4 Requires-Python >=3.11; 2.3.5 Requires-Python >=3.11; 2.4.0 Requires-Python >=3.11; 2.4.0rc1 Requires-Python >=3.11; 2.4.1 Requires-Python >=3.11; 2.4.2 Requires-Python >=3.11; 2.4.3 Requires-Python >=3.11; 2.4.4 Requires-Python >=3.11; 2.4.5 Requires-Python >=3.11; 2.4.6 Requires-Python >=3.11; 2.5.0 Requires-Python >=3.12; 2.5.0rc1 Requires-Python >=3.12; 2.5.1 Requires-Python >=3.12; 2.5.2 Requires-Python >=3.12; 2.5.3 Requires-Python >=3.12; 2.5.4 Requires-Python >=3.12; 2.5.5 Requires-Python >=3.12; 2.6.0rc1 Requires-Python >=3.12
+ERROR: Could not find a version that satisfies the requirement numpy==2.5.3 (from versions: 1.3.0, 1.4.1, 1.5.0, 1.5.1, 1.6.0, 1.6.1, 1.6.2, 1.7.0, 1.7.1, 1.7.2, 1.8.0, 1.8.1, 1.8.2, 1.9.0, 1.9.1, 1.9.2, 1.9.3, 1.10.0.post2, 1.10.1, 1.10.2, 1.10.4, 1.11.0, 1.11.1, 1.11.2, 1.11.3, 1.12.0, 1.12.1, 1.13.0, 1.13.1, 1.13.3, 1.14.0, 1.14.1, 1.14.2, 1.14.3, 1.14.4, 1.14.5, 1.14.6, 1.15.0, 1.15.1, 1.15.2, 1.15.3, 1.15.4, 1.16.0, 1.16.1, 1.16.2, 1.16.3, 1.16.4, 1.16.5, 1.16.6, 1.17.0, 1.17.1, 1.17.2, 1.17.3, 1.17.4, 1.17.5, 1.18.0, 1.18.1, 1.18.2, 1.18.3, 1.18.4, 1.18.5, 1.19.0, 1.19.1, 1.19.2, 1.19.3, 1.19.4, 1.19.5, 1.20.0, 1.20.1, 1.20.2, 1.20.3, 1.21.0, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.22.0, 1.22.1, 1.22.2, 1.22.3, 1.22.4, 1.23.0, 1.23.1, 1.23.2, 1.23.3, 1.23.4, 1.23.5, 1.24.0, 1.24.1, 1.24.2, 1.24.3, 1.24.4, 1.25.0, 1.25.1, 1.25.2, 1.26.0, 1.26.1, 1.26.2, 1.26.3, 1.26.4, 2.0.0, 2.0.1, 2.0.2, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.2.0, 2.2.1, 2.2.2, 2.2.3, 2.2.4, 2.2.5, 2.2.6)
+ERROR: No matching distribution found for numpy==2.5.3
+[env] WARNING: pinned install failed; trying unpinned
+[env] using PYTHON=/root/raresimdiff/.venv/bin/python
+[env] torch 2.14.1+cu130 cuda 13.0 available True
+== [3/4] GPU / dataset / config preflight + measured time estimate (no training) ==
+campaign_id=campaign_6989f29631  diffusion run=official_ebd25f7709  dataset=b570009f46e8
+[PASS] python_version: 3.10.13
+[PASS] import_torch: 2.14.1+cu130
+[PASS] import_numpy: 2.2.6
+[PASS] import_yaml: 6.0.5
+[PASS] import_safetensors: 0.8.0
+[PASS] import_mujoco: 3.17.0
+[PASS] cuda_available: CUDA device present
+[PASS] vram: 23.54 GB (need >= 16.0)
+[PASS] gpu_model: NVIDIA GeForce RTX 4090 (expected '4090')
+[PASS] bf16: bf16 supported
+[PASS] disk_space: 91.3 GB free
+[PASS] dataset_integrity: fingerprint b570009f46e8
+[PASS] config_valid: ok
+[PASS] memory_probe: {"n_params": 7524382, "probe_batch": 512, "probe_seconds_per_fwdbwd": 0.11770915985107422, "probe_device": "cuda", "probe_amp": "torch.bfloat16", "finite_gradients": true, "measured_peak_alloc_gb": 0.488}
+[PASS] memory_fits: peak 0.488 GB of 23.54 GB
+{
+  "measurements": {
+    "cpu_count": 32,
+    "cuda": true,
+    "rollout_env_steps_per_s": 15257.238927516219,
+    "avg_episode_len": 40.11205862758161,
+    "ppo_train_env_steps_per_s": 13971.134619929673,
+    "validation_scenarios_per_s": 80.97643474668222
+  },
+  "estimate_hours": {
+    "diffusion_train_h": 1.961819330851237,
+    "diffusion_eval_h": 0.045664862738715284,
+    "pools_h": 0.18523907661437988,
+    "ppo_h": 0.357880740256239,
+    "policy_eval_h": 0.07789780617997531,
+    "total_h": 2.6285018166405467,
+    "n_ppo_runs": 15
+  },
+  "diffusion_probe_on_gpu": true,
+  "preflight_ok": true
+}
+PREFLIGHT OK (estimate 2.6 h vs max_hours 30)
+== [4/4] campaign ==
+campaign_id=campaign_6989f29631  diffusion run=official_ebd25f7709  dataset=b570009f46e8
+== stage diffusion ==
+[PASS] python_version: 3.10.13
+[PASS] import_torch: 2.14.1+cu130
+[PASS] import_numpy: 2.2.6
+[PASS] import_yaml: 6.0.5
+[PASS] import_safetensors: 0.8.0
+[PASS] import_mujoco: 3.17.0
+[PASS] cuda_available: CUDA device present
+[PASS] vram: 23.54 GB (need >= 16.0)
+[PASS] gpu_model: NVIDIA GeForce RTX 4090 (expected '4090')
+[PASS] bf16: bf16 supported
+[PASS] disk_space: 91.3 GB free
+[PASS] dataset_integrity: fingerprint b570009f46e8
+[PASS] config_valid: ok
+[PASS] memory_probe: {"n_params": 7524382, "probe_batch": 512, "probe_seconds_per_fwdbwd": 0.12045979499816895, "probe_device": "cuda", "probe_amp": "torch.bfloat16", "finite_gradients": true, "measured_peak_alloc_gb": 0.488}
+[PASS] memory_fits: peak 0.488 GB of 23.54 GB
+/root/raresimdiff/.venv/lib/python3.10/site-packages/torch/autograd/graph.py:1072: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:910.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+run_id=official_ebd25f7709 training_hash=2236948fc650 dataset=b570009f46e8
+{
+  "status": "completed",
+  "step": 30000,
+  "best_val": 0.26050955796262343,
+  "best_step": 6000,
+  "skipped_steps": 0,
+  "n_params": 7524382
+}
+DONE: run complete. Export: runs/official_ebd25f7709/export/best.safetensors
+== stage pools ==
+  procedural extra pool: 20000 requests
+  diffusion extra pool: 20000 requests (checkpoint runs/official_ebd25f7709/best.safetensors)
+== stage ppo ==
+  PPO base_only_s0: 1,200,000 steps, mixture {'base': 1.0}
+  PPO base_only_s1: 1,200,000 steps, mixture {'base': 1.0}
+  PPO base_only_s2: 1,200,000 steps, mixture {'base': 1.0}
+  PPO base_only_s3: 1,200,000 steps, mixture {'base': 1.0}
+  PPO base_only_s4: 1,200,000 steps, mixture {'base': 1.0}
+  PPO procedural_s0: 1,200,000 steps, mixture {'base': 0.5, 'proc_extra': 0.5}
+  PPO procedural_s1: 1,200,000 steps, mixture {'base': 0.5, 'proc_extra': 0.5}
+  PPO procedural_s2: 1,200,000 steps, mixture {'base': 0.5, 'proc_extra': 0.5}
+  PPO procedural_s3: 1,200,000 steps, mixture {'base': 0.5, 'proc_extra': 0.5}
+  PPO procedural_s4: 1,200,000 steps, mixture {'base': 0.5, 'proc_extra': 0.5}
+  PPO diffusion_s0: 1,200,000 steps, mixture {'base': 0.5, 'diff_extra': 0.5}
+  PPO diffusion_s1: 1,200,000 steps, mixture {'base': 0.5, 'diff_extra': 0.5}
+  PPO diffusion_s2: 1,200,000 steps, mixture {'base': 0.5, 'diff_extra': 0.5}
+  PPO diffusion_s3: 1,200,000 steps, mixture {'base': 0.5, 'diff_extra': 0.5}
+  PPO diffusion_s4: 1,200,000 steps, mixture {'base': 0.5, 'diff_extra': 0.5}
+== stage policy_eval ==
+  eval scripted_baseline on eval_test (3000 scenarios)
+  eval scripted_baseline on eval_ood (3000 scenarios)
+  eval base_only_s0 on eval_test (3000 scenarios)
+  eval base_only_s0 on eval_ood (3000 scenarios)
+  eval base_only_s1 on eval_test (3000 scenarios)
+  eval base_only_s1 on eval_ood (3000 scenarios)
+  eval base_only_s2 on eval_test (3000 scenarios)
+  eval base_only_s2 on eval_ood (3000 scenarios)
+  eval base_only_s3 on eval_test (3000 scenarios)
+  eval base_only_s3 on eval_ood (3000 scenarios)
+  eval base_only_s4 on eval_test (3000 scenarios)
+  eval base_only_s4 on eval_ood (3000 scenarios)
+  eval procedural_s0 on eval_test (3000 scenarios)
+  eval procedural_s0 on eval_ood (3000 scenarios)
+  eval procedural_s1 on eval_test (3000 scenarios)
+  eval procedural_s1 on eval_ood (3000 scenarios)
+  eval procedural_s2 on eval_test (3000 scenarios)
+  eval procedural_s2 on eval_ood (3000 scenarios)
+  eval procedural_s3 on eval_test (3000 scenarios)
+  eval procedural_s3 on eval_ood (3000 scenarios)
+  eval procedural_s4 on eval_test (3000 scenarios)
+  eval procedural_s4 on eval_ood (3000 scenarios)
+  eval diffusion_s0 on eval_test (3000 scenarios)
+  eval diffusion_s0 on eval_ood (3000 scenarios)
+  eval diffusion_s1 on eval_test (3000 scenarios)
+  eval diffusion_s1 on eval_ood (3000 scenarios)
+  eval diffusion_s2 on eval_test (3000 scenarios)
+  eval diffusion_s2 on eval_ood (3000 scenarios)
+  eval diffusion_s3 on eval_test (3000 scenarios)
+  eval diffusion_s3 on eval_ood (3000 scenarios)
+  eval diffusion_s4 on eval_test (3000 scenarios)
+  eval diffusion_s4 on eval_ood (3000 scenarios)
+== stage report ==
+CAMPAIGN COMPLETE: campaigns/campaign_6989f29631/REPORT.md  |  CV lines: campaigns/campaign_6989f29631/CV_SUMMARY.md

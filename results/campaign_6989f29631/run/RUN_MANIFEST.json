@@ -1,0 +1,341 @@
+{
+  "code_revision": "12a036e8a90ca696d564f54119aa264a2ec212b94d1186b955fbfd5d57871f09",
+  "config": {
+    "dataset": {
+      "base_seed": 20261121,
+      "event_weights": null,
+      "n_parents": 25000,
+      "name": "raresimdiff_v1",
+      "ood_parent_fraction": 0.08,
+      "out_dir": "data/raresimdiff_v1",
+      "split_fractions": {
+        "test": 0.1,
+        "train": 0.8,
+        "val": 0.1
+      },
+      "store_trajectories": {
+        "ood_test": 0.2,
+        "test": 0.1,
+        "train": 0.01,
+        "val": 0.05
+      },
+      "trajectory_shard_size": 2000,
+      "variants_per_parent": 4,
+      "workers": 4
+    },
+    "diffusion": {
+      "cfg_scale": 1.5,
+      "clip_x0": true,
+      "ddim_eta": 0.0,
+      "ddim_steps": 50,
+      "num_timesteps": 1000,
+      "p_uncond": 0.1,
+      "prediction": "epsilon",
+      "sampler": "ddim",
+      "schedule": "cosine"
+    },
+    "evaluation": {
+      "baseline_policy": "scripted_baseline",
+      "cfg_scale": 1.5,
+      "ddim_steps": 50,
+      "events": [
+        "object_slip",
+        "moving_obstacle",
+        "perception_degradation",
+        "slip_and_perception"
+      ],
+      "n_per_condition": 200,
+      "severities": [
+        0.2,
+        0.5,
+        0.8,
+        0.95
+      ],
+      "simulate": true
+    },
+    "gpu": {
+      "expected_gpu_name_contains": "4090",
+      "min_free_disk_gb": 5,
+      "min_vram_gb": 16
+    },
+    "model": {
+      "dropout": 0.0,
+      "hidden_dim": 256,
+      "mlp_ratio": 4.0,
+      "num_heads": 8,
+      "num_layers": 6
+    },
+    "run": {
+      "deterministic": true,
+      "name": "official",
+      "seed": 1234
+    },
+    "simulation": {
+      "control_dt": 0.02,
+      "penetration_tol": 0.004,
+      "settle_time": 0.5,
+      "timestep": 0.004
+    },
+    "train": {
+      "adam_betas": [
+        0.9,
+        0.99
+      ],
+      "amp_dtype": "bfloat16",
+      "batch_size": 512,
+      "ckpt_every": 2000,
+      "ema_decay": 0.9995,
+      "eval_every": 1000,
+      "grad_accum_steps": 2,
+      "grad_clip": 1.0,
+      "keep_last_checkpoints": 3,
+      "log_every": 100,
+      "lr": 0.0003,
+      "max_consecutive_nonfinite": 20,
+      "max_steps": 30000,
+      "min_lr_ratio": 0.05,
+      "val_max_samples": 8192,
+      "warmup_steps": 1000,
+      "weight_decay": 0.01
+    },
+    "validation": {
+      "repair_threshold": 0.35
+    }
+  },
+  "created_at": 1797833387.0777297,
+  "dataset_fingerprint": "b570009f46e8fb0d5ab341c711d21e2ca8bfe7930ab23754ad11288bc5c48cf1",
+  "dataset_manifest": {
+    "config": {
+      "dataset": {
+        "base_seed": 20261121,
+        "event_weights": null,
+        "n_parents": 25000,
+        "name": "raresimdiff_v1",
+        "ood_parent_fraction": 0.08,
+        "out_dir": "data/raresimdiff_v1",
+        "split_fractions": {
+          "test": 0.1,
+          "train": 0.8,
+          "val": 0.1
+        },
+        "store_trajectories": {
+          "ood_test": 0.2,
+          "test": 0.1,
+          "train": 0.01,
+          "val": 0.05
+        },
+        "trajectory_shard_size": 2000,
+        "variants_per_parent": 4,
+        "workers": 4
+      },
+      "simulation": {
+        "control_dt": 0.02,
+        "penetration_tol": 0.004,
+        "settle_time": 0.5,
+        "timestep": 0.004
+      },
+      "validation": {
+        "repair_threshold": 0.35
+      }
+    },
+    "counts": {
+      "ood_test": 8081,
+      "test": 9016,
+      "train": 73295,
+      "val": 9325
+    },
+    "dataset_name": "raresimdiff_v1",
+    "files": {
+      "manifests/ood_test.manifest.json": "1ecbe064fff283a212671b486e42556c44441bc156a50059e39ab5c28605dbc4",
+      "manifests/test.manifest.json": "28230d4602d39339eb5e891af1d49f34b0b57f4f3c0318fc2a29e199ffa8e023",
+      "manifests/train.manifest.json": "93ba5a1b8e9a377294713e31641afecc29748801791f008c3e107557ae23472d",
+      "manifests/val.manifest.json": "71e0e2315ca1c5fdb524fc8c7d2cfb38f0cf6aae49b467ac370cd78e5ad421fa",
+      "preprocessing_stats.json": "1314cbf2cbd95b554661ecf388a7e45d4c36237b15bb997da5058c8423294f29",
+      "rejects.jsonl.gz": "b3989125d410d1488352f80f905d89c933119d9dc6854aab45ef7585dbbe548d",
+      "scenarios_ood_test.jsonl.gz": "5155a146b2f104e268c6d251190a259c560066258f4df64aaf8923f309bf4ae3",
+      "scenarios_test.jsonl.gz": "3faade45282e9ff4cdf51ab8a154cf7037222644360c79685cc3783888a6411b",
+      "scenarios_train.jsonl.gz": "dbb187bdaf52eb4b584500beb7ef261891450f916831394a15a37d9bb322398d",
+      "scenarios_val.jsonl.gz": "a6e38b0650c4a7eedda61a36b79d0b3e8c1b2beea902c376124eac383a25b0ec",
+      "tensors_ood_test.npz": "09adc7eb34d3afaebb2b76914d26bd1d52b0664fa8bb8283c8837829a9cdd343",
+      "tensors_test.npz": "4a14f3e4e1881ec6b1ae9e7d5554bce2d3d0b8e16b8f820b56e95ee805e68521",
+      "tensors_train.npz": "48abdab2507ea3252262b800c5dc91b6a50a47c2efe900b3307858fe4d62af5b",
+      "tensors_val.npz": "88c9a981d3f78dbc4efb474cc56b0f714f4e26e068a07ca39d6c6de10ce6aad3",
+      "trajectories/traj_ood_test_0000.npz": "d8d7f06c20ab43404ea7879e490a51926e0d128de89cbd7eace2986ab5422194",
+      "trajectories/traj_test_0000.npz": "1d6c6716fb2dd767c4f7167cb10652762236d908d42e90e5ac0a626909e2ccbe",
+      "trajectories/traj_train_0000.npz": "afb0ddefd6eb6533f2dedada1bad9df3490a06c73d1fd65c86e1ee914fa9966c",
+      "trajectories/traj_val_0000.npz": "37f34cdd4b9c4ec34aedc40a99f7ccc391e22893e32579f2434dabeb82d3dbdd"
+    },
+    "fingerprint": "b570009f46e8fb0d5ab341c711d21e2ca8bfe7930ab23754ad11288bc5c48cf1",
+    "generated_total": 100000,
+    "label_columns": [
+      "max_penetration",
+      "robot_obstacle_contact_steps",
+      "robot_clutter_contact_steps",
+      "finger_target_contact_steps",
+      "max_object_height",
+      "event_triggered",
+      "steps",
+      "sim_time",
+      "max_speed",
+      "initial_penetration"
+    ],
+    "raresimdiff_version": "0.1.0",
+    "reject_reasons": {
+      "DUPLICATE": 1,
+      "EPISODE_UNSTABLE": 7,
+      "OBSTACLE_OVERLAP": 235,
+      "UNSTABLE_SETTLE": 40
+    },
+    "rejected_total": 283,
+    "robot": "proxy_mobile_manipulator_v0",
+    "simulator": "mujoco-proxy-v0",
+    "termination_codes": {
+      "collision_obstacle": 3,
+      "grasp_failed": 1,
+      "max_steps": 6,
+      "numerical_instability": 5,
+      "object_dropped": 2,
+      "running": 7,
+      "success": 0,
+      "timeout": 4
+    },
+    "throughput": {
+      "cpus": 4,
+      "host": "Linux-6.18.44-fc-v726-x86_64-with-glibc2.39",
+      "scenarios_per_second": 71.43548224607034,
+      "wall_seconds": 1399.8645610809326,
+      "workers": 4
+    }
+  },
+  "deps": {
+    "mujoco": "3.17.0",
+    "numpy": "2.2.6",
+    "platform": "Linux-5.15.0-198-generic-x86_64-with-glibc2.31",
+    "python": "3.10.13",
+    "safetensors": "0.8.0",
+    "torch": "2.14.1+cu130",
+    "yaml": "6.0.5"
+  },
+  "device": "cuda",
+  "gpu": {
+    "bf16_supported": true,
+    "compute_capability": "8.9",
+    "cuda_available": true,
+    "cuda_runtime": "13.0",
+    "name": "NVIDIA GeForce RTX 4090",
+    "torch": "2.14.1+cu130",
+    "total_memory_gb": 23.54
+  },
+  "identity_hash": "24aab0a92c51061f2ff1d9a8ce836552c4fdd4c922216ff102f04db7ad853432",
+  "preflight": {
+    "checks": {
+      "bf16": {
+        "detail": "bf16 supported",
+        "ok": true,
+        "warning_only": true
+      },
+      "config_valid": {
+        "detail": "ok",
+        "ok": true,
+        "warning_only": false
+      },
+      "cuda_available": {
+        "detail": "CUDA device present",
+        "ok": true,
+        "warning_only": false
+      },
+      "dataset_integrity": {
+        "detail": "fingerprint b570009f46e8",
+        "ok": true,
+        "warning_only": false
+      },
+      "disk_space": {
+        "detail": "91.3 GB free",
+        "ok": true,
+        "warning_only": false
+      },
+      "gpu_model": {
+        "detail": "NVIDIA GeForce RTX 4090 (expected '4090')",
+        "ok": true,
+        "warning_only": true
+      },
+      "import_mujoco": {
+        "detail": "3.17.0",
+        "ok": true,
+        "warning_only": false
+      },
+      "import_numpy": {
+        "detail": "2.2.6",
+        "ok": true,
+        "warning_only": false
+      },
+      "import_safetensors": {
+        "detail": "0.8.0",
+        "ok": true,
+        "warning_only": false
+      },
+      "import_torch": {
+        "detail": "2.14.1+cu130",
+        "ok": true,
+        "warning_only": false
+      },
+      "import_yaml": {
+        "detail": "6.0.5",
+        "ok": true,
+        "warning_only": false
+      },
+      "memory_fits": {
+        "detail": "peak 0.488 GB of 23.54 GB",
+        "ok": true,
+        "warning_only": false
+      },
+      "memory_probe": {
+        "detail": "{\"n_params\": 7524382, \"probe_batch\": 512, \"probe_seconds_per_fwdbwd\": 0.12045979499816895, \"probe_device\": \"cuda\", \"probe_amp\": \"torch.bfloat16\", \"finite_gradients\": true, \"measured_peak_alloc_gb\": 0.488}",
+        "ok": true,
+        "warning_only": false
+      },
+      "python_version": {
+        "detail": "3.10.13",
+        "ok": true,
+        "warning_only": false
+      },
+      "vram": {
+        "detail": "23.54 GB (need >= 16.0)",
+        "ok": true,
+        "warning_only": false
+      }
+    },
+    "deps": {
+      "mujoco": "3.17.0",
+      "numpy": "2.2.6",
+      "platform": "Linux-5.15.0-198-generic-x86_64-with-glibc2.31",
+      "python": "3.10.13",
+      "safetensors": "0.8.0",
+      "torch": "2.14.1+cu130",
+      "yaml": "6.0.5"
+    },
+    "gpu": {
+      "bf16_supported": true,
+      "compute_capability": "8.9",
+      "cuda_available": true,
+      "cuda_runtime": "13.0",
+      "name": "NVIDIA GeForce RTX 4090",
+      "torch": "2.14.1+cu130",
+      "total_memory_gb": 23.54
+    },
+    "ok": true,
+    "optimizer_steps_taken": 0,
+    "probe": {
+      "finite_gradients": true,
+      "measured_peak_alloc_gb": 0.488,
+      "n_params": 7524382,
+      "probe_amp": "torch.bfloat16",
+      "probe_batch": 512,
+      "probe_device": "cuda",
+      "probe_seconds_per_fwdbwd": 0.12045979499816895
+    },
+    "time": 1797833385.617741
+  },
+  "run_id": "official_ebd25f7709",
+  "training_hash": "2236948fc650ed47f0d0aded610c5f0787a6cfd96a96ad4deaa03960c7e695c0"
+}

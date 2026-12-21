@@ -1,0 +1,13 @@
+{
+  "events": {
+    "moving_obstacle": 892,
+    "nominal": 297,
+    "object_slip": 737,
+    "perception_degradation": 582,
+    "slip_and_perception": 492
+  },
+  "n": 3000,
+  "path": "eval_ood.npz",
+  "severity_mean": 0.7603904604911804,
+  "sha256": "f3603e2bc502198ee7fff4d0754926fcfdc07f1f5c64de264b9468a73663eff5"
+}
