@@ -114,3 +114,14 @@ def test_campaign_smoke_end_to_end(tiny_dataset, cfg_dir, tmp_path):
     with pytest.raises(SystemExit) as e:
         campaign.main(args)
     assert e.value.code == 3
+
+
+def test_demo_rollout_matches_baseline_without_rendering(base):
+    from raresimdiff.evaluation.demo_video import pick_scenario, rollout
+    for i in range(4):
+        sp = P.spec_at(base, i)
+        frames, ok, reason = rollout(sp, None, render=False)
+        ref = run_episode(MuJoCoBackend(), sp, ScriptedBaseline())
+        assert frames == [] and ok == ref.success and reason == ref.termination_reason
+    spec, how = pick_scenario([P.spec_at(base, 0)], None, "first")
+    assert how == "first valid sample" and spec.scenario_id == str(base["scenario_ids"][0])

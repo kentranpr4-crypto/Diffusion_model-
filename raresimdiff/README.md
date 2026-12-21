@@ -27,3 +27,9 @@ python -m raresimdiff.generate --checkpoint runs/<run_id>/best.safetensors --eve
 Layout: `src/raresimdiff/{scenarios,simulation,validation,data,diffusion,models,training,evaluation,policy_integration,utils}`,
 `configs/`, `scripts/`, `tests/{unit,integration,physics,training,regression}`, `docs/`.
 Docs: ARCHITECTURE · DATASET_SPEC · EXPERIMENT_PROTOCOL · GPU_DEPLOY · RESULTS_TEMPLATE.
+
+Demo video (generator samples simulated in MuJoCo, scripted baseline vs residual PPO; needs `pip install -e ".[demo]"` and offscreen OpenGL):
+```bash
+MUJOCO_GL=egl python -m raresimdiff.evaluation.demo_video --checkpoint ../results/campaign_6989f29631/run/export/best.safetensors \
+  --policy ../results/campaign_6989f29631/campaign/ppo/diffusion_s0/final.pt --out generated/demo.mp4
+```

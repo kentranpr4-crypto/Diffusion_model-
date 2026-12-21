@@ -19,6 +19,7 @@ dependencies = [
 dev = ["pytest>=8"]
 package = ["zstandard>=0.22"]
 tensorboard = ["tensorboard"]
+demo = ["imageio>=2.30", "imageio-ffmpeg>=0.4", "pillow>=10"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
