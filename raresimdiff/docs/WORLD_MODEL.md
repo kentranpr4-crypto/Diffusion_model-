@@ -4,7 +4,7 @@ RareSimDiff generates rare *scenarios*. RareWorld generates the *video* of what 
 (optionally) the event signal, it predicts the following frames of the lab, 384 x 224 at 12.5 fps. It is trained on renders of the project's own
 MuJoCo episodes, so every generated frame can be checked against the true physical state.
 
-**Status: code and tests are complete, the videos of the larger dataset are being rendered, the network has not been trained yet.** This document contains no quality results.
+**Status: code, tests and the dataset (all 28,000 videos) are complete, the network has not been trained yet.** This document contains no quality results.
 
 ## 1. Question
 
@@ -52,7 +52,7 @@ drawn from the rules in `worldmodel/rare_events.py` and acts through MuJoCo:
 Shards 000-111 hold the first 2,800 scenarios with their own validation and test split. The later shards add training scenarios for the known
 events, and training, validation and test scenarios for the new ones.
 
-Build it again (CPU only; about 1 hour for the physics, then about 18 hours for the video on 4 cores):
+Build it again (CPU only; about 1 hour for the physics, then about 17 hours for the video on 4 cores):
 
 ```bash
 python -m raresimdiff.worldmodel.rollouts --checkpoint ../results/campaign_6989f29631/run/export/best.safetensors --policy ../results/campaign_6989f29631/campaign/ppo/diffusion_s0/final.pt --out data/worldmodel_v1 --workers 4
@@ -153,13 +153,25 @@ add warnings; it does not replace certified obstacle detection or an emergency s
 
 Machine: RTX 4090 24 GB, at least 8 CPU cores, 16 GB RAM (32 GB is better), 75 GB free disk (an NVMe disk; the encoded frames need about 44 GB).
 
-Get the videos (about 2.8 GB, kept on the separate branch `wm-data` so that the code branch stays small), from the repository root:
+Get the code, then the videos (2.6 GB, kept on the separate branch `wm-data` so that the code branch stays small; the clone needs twice that on disk):
+
+```bash
+git clone --depth 1 https://github.com/kentranpr4-crypto/Diffusion_model-.git
+```
+
+```bash
+cd Diffusion_model-
+```
 
 ```bash
 git clone --depth 1 --branch wm-data https://github.com/kentranpr4-crypto/Diffusion_model-.git raresimdiff/data/worldmodel_v1
 ```
 
-Check and measure only; this trains nothing and prints the finish time for that machine:
+```bash
+cd raresimdiff
+```
+
+Check and measure only; this verifies the checksums of the dataset, trains nothing and prints the finish time for that machine:
 
 ```bash
 bash run_worldmodel_once.sh --estimate-only

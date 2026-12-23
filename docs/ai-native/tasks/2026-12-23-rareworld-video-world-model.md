@@ -43,8 +43,9 @@ Cần chủ việc:  Duyệt push khoảng 2,8 GB video (lần duyệt trước 
 | AC-08 | Hình đúng vị trí người, cửa, vũng nước; clip loại cũ vẽ ra không đổi | bám ảnh, xem ảnh, so byte file mp4 |
 | AC-09 | Không kịch bản nào ở hai tập; kịch bản train mới không trùng test cũ | đếm trên index, khoảng cách tham số gần nhất |
 
-Kết quả: **AC-07 PASS** (12 test, có phản chứng). **AC-08 PASS trên mẫu** (người 86 điểm bám lệch 0,35 px; cửa 14 điểm lệch 0,39 px; 2 clip cũ giống hệt từng byte), sẽ đo
-lại trên dữ liệu đã render. **AC-09 PASS**: 14.000 kịch bản, 0 ở hai tập, 112 shard cũ khớp SHA-256; 13/349 kịch bản test có hàng xóm train gần hơn 0,1, hầu hết là hành lang trống.
+Kết quả: **AC-07 PASS** (12 test, có phản chứng). **AC-08 PASS**: trên mẫu, 2 clip cũ giống hệt từng byte;
+trên dữ liệu đã render, shard 010, 011, 020, 112 đến 114: robot lệch 0,19 đến 0,29 px, người 0,51 px, cửa 0,34 px, xe đẩy 0,14 đến 0,31 px, trễ không quá 0,12 khung;
+shard 240, 390, 520, 540 (robot và vật cản gộp chung, 948 điểm): lệch 0,21 đến 0,27 px, trễ không quá 0,05 khung. **AC-09 PASS**: 14.000 kịch bản, 0 ở hai tập, 112 shard cũ khớp SHA-256; 13/349 kịch bản test có hàng xóm train gần hơn 0,1, hầu hết là hành lang trống.
 
 ## TIP bổ sung: hai ứng dụng cho robot (chủ việc chốt cùng ngày)
 
@@ -90,18 +91,21 @@ hàng `real video` trong báo cáo cho biết trần thật.
 
 ## Báo cáo bàn giao (tự kiểm, chưa có kiểm độc lập)
 
-**Trạng thái: PARTIAL.** Code và test xong; chưa có lần train nào trên GPU nên chưa có kết quả chất lượng.
+**Trạng thái: PARTIAL.** Code, test và dữ liệu xong; chưa có lần train nào trên GPU nên chưa có kết quả chất lượng.
+
+Dữ liệu cuối: 560 / 560 shard, 28.000 clip, 2.037.242 khung hình, video 2,5 GB, ở nhánh `wm-data`. Mọi clip đã được giải mã và đếm khung: tổng số khung bằng đúng
+số trong `index.json`, không clip nào lỗi. `SHA256SUMS` có 1.121 tệp.
 
 | AC | Kết quả | Evidence |
 |---|---|---|
-| AC-01 | PASS trên mẫu | phát lại lệnh trong MuJoCo khớp trạng thái (2e-3); bám ảnh độc lập 39 clip, 612 điểm: lệch 0,37 px và 0,02 khung; cố tình dịch 1 khung thì đo ra 1,05 |
-| AC-02 | PASS | 5.600 clip, 2.800 kịch bản, 0 kịch bản nằm ở hai tập (train 5.042, val 210, test 348 clip) |
+| AC-01 | PASS trên mẫu clip | phát lại lệnh trong MuJoCo khớp trạng thái (2e-3); bám ảnh độc lập 39 clip, 612 điểm: lệch 0,37 px và 0,02 khung; cố tình dịch 1 khung thì đo ra 1,05 |
+| AC-02 | PASS | 28.000 clip, 14.000 kịch bản, 0 kịch bản nằm ở hai tập (train 26.892, val 410, test 698 clip) |
 | AC-03 | PASS | `test_audit_catches_injected_faults`, `test_object_report_sees_teleport_floating_and_vanishing` |
 | AC-04 | NOT_CHECKED | cần bộ đọc chính thức train trên GPU; phép thử nhỏ (20 clip hiệu chuẩn) báo sai 10 đến 19 %, mẫu quá ít để kết luận |
 | AC-05 | PASS | `test_pipeline_end_to_end`, `test_interrupted_training_continues_identically` (nối tiếp giống hệt từng bit) |
 | AC-06 | PASS phần CPU | `test_plan_refuses_a_gpu_that_is_too_slow`; nhánh CUDA (bf16, torch.compile, đo VRAM) NOT_CHECKED vì máy này không có GPU |
 
-Kiểm đã chạy: 83 test (62 test cũ + 21 test của phần mới); 9 kiểm tra giao diện trang 3D lab sau khi sửa `lab.js`.
+Kiểm đã chạy: 103 test (62 test cũ + 41 test của phần mới); 9 kiểm tra giao diện trang 3D lab sau khi sửa `lab.js`.
 
 Thời gian train: **ước tính, chưa đo**. Một bước train cần 28,2 TFLOP (đếm bằng `FlopCounterMode`). Nếu RTX 4090 đạt 40 đến 80 TFLOPS thực tế thì
 mỗi bước mất 0,35 đến 0,71 giây; ngân sách train tối đa 10 giờ, cộng chuẩn bị và đánh giá khoảng 2 đến 3 giờ. Số đo thật do

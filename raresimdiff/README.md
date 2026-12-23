@@ -513,11 +513,11 @@ configs/  scripts/  tests/  docs/
 ## 13. RareWorld: video world model (next stage, not trained yet)
 
 RareWorld predicts the *video* that follows from one start frame, the robot commands and (optionally) the event signal. It is trained on
-rendered MuJoCo episodes of 14,000 scenarios (10 situations, videos still being rendered), and its videos are scored against the MuJoCo state: does the object fall when it should,
+rendered MuJoCo episodes of 14,000 scenarios (10 situations, 28,000 videos), and its videos are scored against the MuJoCo state: does the object fall when it should,
 does the robot follow the commands, and do step-skipping accelerators (DiCache, WorldCache, as studied by RoboWorM) keep the rare physics right?
 
 Two applications are evaluated with the same network: a **runtime monitor** (does the camera show what the commands should have caused?) and
 **command choice** (imagine the outcome of five commands, execute the safest useful one).
 
-Code, data pipeline and tests are complete; **there are no quality results yet**, because the single GPU run has not been started.
+Code, dataset and tests are complete; **there are no quality results yet**, because the single GPU run has not been started.
 Design, data, metrics and the commands for the run: [`docs/WORLD_MODEL.md`](docs/WORLD_MODEL.md).

@@ -2,7 +2,7 @@
 # The single launch of the video world model (RTX 4090, 24 GB):   bash run_worldmodel_once.sh
 #   --estimate-only   check this machine, measure its speed and print the finish time; trains nothing
 #   --resume          continue the same interrupted run
-# The videos must be in data/worldmodel_v1/video (112 .tar files). Missing ones are rendered here only with RENDER=1 (needs Node.js + Playwright).
+# The videos must be in data/worldmodel_v1/video (560 .tar files, branch wm-data). Missing ones are rendered here only with RENDER=1 (needs Node.js + Playwright).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 DATA="${WM_DATA_DIR:-data/worldmodel_v1}"
