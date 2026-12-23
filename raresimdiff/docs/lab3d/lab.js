@@ -199,6 +199,43 @@ function makeTrolley() { // drawn for half size 0.3, scaled in x and y to the ge
   return g;
 }
 
+// ---------------------------------------------------------------- new events of worldmodel/rare_events.py: person, sliding door, wet floor
+const pick = (a, n) => a[n % a.length];
+function makePerson(look) { // 1.70 m tall, faces +x; walk(phase, amount 0..1, heading)
+  const g = new T.Group(), n = look, suit = mat(pick(['#12645a', '#1d4778', '#442c69', '#701a26', '#22404e'], n), .85), skin = mat(pick(['#dca27c', '#b9784f', '#7d4a2b', '#4b2a18'], n >> 3), .7), hair = mat(pick(['#120f0e', '#2c190d', '#5e4120', '#3a3a3d'], n >> 5), .8), shoe = mat('#f1f1ee', .6), white = mat('#f4f5f3', .8), coat = (n >> 7) % 2 === 0, top = coat ? white : suit;
+  const cap = (q, rad, len, m, x, y, z) => put(q, new T.CapsuleGeometry(rad, len, 6, 14).rotateX(Math.PI / 2), m, x, y, z), body = new T.Group(); g.add(body);
+  const trunk = put(body, new T.CapsuleGeometry(.125, .3, 8, 20).rotateX(Math.PI / 2), top, 0, 0, 1.16); trunk.scale.set(.82, 1.28, 1);
+  if (coat) { const s = put(body, new T.CylinderGeometry(.15, .185, .42, 24, 1, true).rotateX(Math.PI / 2), coatM, 0, 0, .84); s.scale.set(.85, 1.15, 1); }
+  else { const s = put(body, new T.SphereGeometry(.15, 20, 14), suit, 0, 0, .94); s.scale.set(.85, 1.1, .8); }
+  cyl(body, .045, .1, skin, 0, 0, 1.44); const head = put(body, new T.SphereGeometry(.1, 28, 20), skin, .012, 0, 1.575); head.scale.set(.95, .82, 1.16); const hr = put(body, new T.SphereGeometry(.106, 28, 16, 0, 7, 0, 1.75).rotateX(Math.PI / 2), hair, -.012, 0, 1.597); hr.scale.set(1, .87, 1.08);
+  if ((n >> 9) % 2) put(body, new T.SphereGeometry(.045, 16, 12), hair, -.115, 0, 1.61);
+  for (const y of [-.03, .03]) put(body, new T.SphereGeometry(.011, 8, 6), mat('#1a1a1a', .4), .099, y, 1.585, false);
+  box(body, .012, .055, .075, white, coat ? .112 : .11, .075, 1.2);
+  const limb = (y, z, a, b, ra, rb, m1, m2, end) => { const p = new T.Group(), k = new T.Group(); p.position.set(0, y, z); body.add(p); cap(p, ra, a - 2 * ra, m1, 0, 0, -a / 2); k.position.z = -a; p.add(k); cap(k, rb, b - 2 * rb, m2, 0, 0, -b / 2); end(k, b); return [p, k]; };
+  const legs = [-1, 1].map(q => limb(q * .085, .9, .42, .43, .072, .052, suit, suit, (k, b) => rbox(k, .24, .085, .07, shoe, .045, 0, -b - .012, .03, .01)));
+  const arms = [-1, 1].map(q => limb(q * .195, 1.36, .28, .26, .044, .036, top, coat ? white : skin, (k, b) => put(k, new T.SphereGeometry(.042, 14, 10), skin, 0, 0, -b - .02)));
+  g.walk = (ph, amt, yaw) => { g.rotation.z = yaw; body.position.z = -.012 - .018 * amt * (1 - Math.cos(2 * ph)) / 2;
+    legs.forEach(([p, k], i) => { const f = ph + i * Math.PI; p.rotation.y = -.46 * amt * Math.sin(f); k.rotation.y = amt * (.12 + .75 * Math.max(0, Math.cos(f)) ** 1.5); });
+    arms.forEach(([p, k], i) => { const f = ph + (1 - i) * Math.PI; p.rotation.y = -.42 * amt * Math.sin(f); p.rotation.x = (i ? -1 : 1) * -.07; k.rotation.y = -.18 - .3 * amt; }); };
+  g.walk(0, 0, 0); return g;
+}
+const paneM = mat('#cfe6ea', .06, .1, { transparent: true, opacity: .26, depthWrite: false }), stripeM = mat('#ff5a1f', .5), coatM = mat('#f4f5f3', .8, 0, { side: T.DoubleSide }), puddleM = mat('#1f3a48', .08, 0, { transparent: true, opacity: .62, envMapIntensity: .55, depthWrite: false });
+const signM = new T.MeshStandardMaterial({ roughness: .5, map: tex(128, 256, (c, W, h) => { c.fillStyle = '#f5c400'; c.fillRect(0, 0, W, h); c.strokeStyle = c.fillStyle = '#17191b'; c.lineWidth = 9; c.beginPath(); c.moveTo(64, 34); c.lineTo(116, 128); c.lineTo(12, 128); c.closePath(); c.stroke(); c.font = '700 66px Arial'; c.textAlign = 'center'; c.fillText('!', 64, 118); c.font = '700 34px Arial'; c.fillText('WET', 64, 178); c.fillText('FLOOR', 64, 214); }) });
+function pane(w) { // glass panel 1.10 m high, w wide along y, centred at x = y = 0
+  const g = new T.Group(), H = 1.1; put(g, new T.BoxGeometry(.016, w - .06, H - .1), paneM, 0, 0, H / 2, false);
+  for (const s of [-1, 1]) box(g, .05, .035, H, alu, 0, s * (w / 2 - .0175), H / 2); box(g, .05, w, .045, alu, 0, 0, H - .0225); box(g, .05, w, .07, alu, 0, 0, .035); return g;
+}
+function makeDoor() { const g = pane(1.08), b = stripeM; for (const z of [.52, .72]) box(g, .02, 1.0, .045, b, 0, 0, z, false); for (const s of [-1, 1]) box(g, .09, .025, .22, dark, 0, s * .44, .9); return g; }
+function doorFrame(e) { const g = new T.Group(); for (const s of [-1, 1]) { const p = pane(1.15); p.position.set(e.x - .0, s * 1.075, 0); g.add(p); box(g, .11, .07, 1.2, mat('#3b4145', .5, .4), e.x, s * .515, .6); } box(g, .07, 3.3, .012, steel, e.x, 0, .006); return g; }
+function makePuddle(e) {
+  const g = new T.Group(), s = new T.Shape(), q = i => 1 + .07 * Math.sin(3 * i + e.look % 7) + .05 * Math.sin(5 * i + e.look % 11), N = 72;
+  for (let i = 0; i <= N; i++) { const a = i / N * 2 * Math.PI, x = e.rx * q(a) * Math.cos(a), y = e.ry * q(a) * Math.sin(a); i ? s.lineTo(x, y) : s.moveTo(x, y); }
+  const m = put(g, new T.ShapeGeometry(s), puddleM, e.x, e.y, .0065, false); m.renderOrder = 2;
+  if (e.sign) { const w = new T.Group(), f = mat('#f5c400', .5);
+    for (const q of [-1, 1]) { const p = new T.Group(); p.position.set(0, q * .085, .27); p.rotation.x = q * .3; w.add(p); box(p, .27, .012, .56, f, 0, 0, 0); const c = put(p, facing(.25, .5), signM, 0, q * .0075, 0, false); if (q < 0) c.rotation.z = Math.PI; } w.position.set(e.sign[0], e.sign[1], 0); g.add(w); }
+  return g;
+}
+
 // ---------------------------------------------------------------- one run = everything that moves
 const world = new T.Group(); scene.add(world); let rec, A, B, noiseTrails = [];
 function makeRun(key) {
@@ -207,7 +244,8 @@ function makeRun(key) {
   R.robot = makeRobot(col); R.skin.add(R.robot);
   R.pb = solid(new T.BoxGeometry(.4, .4, .3), '#8fa3c8'); R.pp = solid(new T.BoxGeometry(.04, .18, .09), '#8fa3c8'); R.pf = [0, 1].map(() => solid(new T.BoxGeometry(.06, .012, .09), '#8fa3c8')); R.phys.add(R.pb, R.pp, ...R.pf);
   rec.objects.forEach(o => { const s = makeObject(o.asset_id), p = solid(physG(o.asset_id), o.slot || nav ? '#cdbb9a' : '#e79a6d'); R.skin.add(s); R.phys.add(p); R.objs.push({ o, s, p }); });
-  rec.obstacles.forEach(o => { const s = makeTrolley(), p = solid(new T.BoxGeometry(2, 2, .8).translate(0, 0, .4), '#e58b7c'), a = arrow(ORANGE, .022); R.skin.add(s); R.phys.add(p); R.info.add(a); R.obst.push({ o, s, p, a }); });
+  const X = rec.extra || {}; if (X.kind === 'door_closing') R.skin.add(doorFrame(X)); if (X.kind === 'wet_floor') R.skin.add(makePuddle(X));
+  rec.obstacles.forEach(o => { const s = X.kind === 'person_crossing' ? makePerson(X.look) : X.kind === 'door_closing' ? makeDoor() : makeTrolley(), p = solid(new T.BoxGeometry(2, 2, .8).translate(0, 0, .4), '#e58b7c'), a = arrow(ORANGE, .022); R.skin.add(s); R.phys.add(p); R.info.add(a); R.obst.push({ o, s, p, a, own: !!s.walk || X.kind === 'door_closing' }); });
   if (!nav) {
     const id = rec.objects[0].asset_id, sc = rec.objects[0].scale;
     R.film = new T.Mesh(physG(id).scale(1.035, 1.035, 1.02), new T.MeshStandardMaterial({ color: '#8fd0ff', roughness: .02, metalness: .1, transparent: true, opacity: 0, depthWrite: false })); R.objs[0].s.add(R.film);
@@ -232,7 +270,7 @@ function place(R, objs, obst, r) {
   const hx = r[0] + .3 + r[3], hz = .56 + r[4]; R.hand = new T.Vector3(hx, r[1], hz);
   R.pb.position.set(r[0], r[1], .25); R.pb.rotation.z = r[2]; R.pp.position.set(hx - .075, r[1], hz); R.pf[0].position.set(hx, r[1] + .075 - r[5], hz); R.pf[1].position.set(hx, r[1] - .075 + r[6], hz);
   R.objs.forEach((x, i) => { const p = objs[i]; for (const m of [x.s, x.p]) { m.position.set(p[0], p[1], p[2]); m.quaternion.set(p[4], p[5], p[6], p[3]); m.scale.setScalar(p[7] ?? x.o.scale); } });
-  R.obst.forEach((x, i) => { const p = obst[i], h = p[2] ?? x.o.half_size; x.s.position.set(p[0], p[1], 0); x.s.scale.set(h / .3, h / .3, 1); x.p.position.set(p[0], p[1], 0); x.p.scale.set(h, h, 1); });
+  R.obst.forEach((x, i) => { const p = obst[i], h = p[2] ?? x.o.half_size; x.s.position.set(p[0], p[1], 0); if (!x.own) x.s.scale.set(h / .3, h / .3, 1); x.p.position.set(p[0], p[1], 0); x.p.scale.set(h, h, 1); });
 }
 function updateRun(R, t) {
   const s = sample(R.run, t), G = rec.glob, nav = rec.task === 'navigate', on = G.event_onset, off = on + G.event_duration, live = {}; R.s = s; place(R, s.o, s.b, s.r); R.info.visible = true;
@@ -375,6 +413,9 @@ const clip = {
     gl.setPixelRatio(1); gl.setSize(o.w, o.h, false); gl.setScissorTest(false); gl.setViewport(0, 0, o.w, o.h);
     const [az, ht, warm, k] = o.sun, q = sun.target.position; sun.position.set(q.x + 3.3 * Math.cos(az), q.y + 3.3 * Math.sin(az), ht); sun.color.set('#ffffff').lerp(new T.Color('#ffd9a8'), warm); sun.intensity = 3.6 * k;
     cam.fov = o.fov; cam.aspect = o.w / o.h; cam.position.set(...o.cam); cam.up.set(0, 0, 1); cam.lookAt(...o.at); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); clip.o = o;
+    clip.gait = null; if (A.obst[0]?.s.walk) { // walking pose from the recorded path: distance sets the phase, speed the amplitude, direction the heading
+      const b = A.run.b.map(f => f[0]), d = r.extra.dir; let ph = 0, amt = 0, yaw = Math.atan2(d[1], d[0]); clip.gait = b.map((p, i) => { const q = b[Math.max(0, i - 1)], dx = p[0] - q[0], dy = p[1] - q[1], s = Math.hypot(dx, dy); ph += s / 1.3 * 2 * Math.PI; amt += .5 * (Math.min(1, s / .072) - amt);
+        if (s > .012) { let e = Math.atan2(dy, dx) - yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); yaw += clamp(e, -.7, .7); } return [ph, amt, yaw]; }); }
     for (const g of walls) g.visible = (cam.position.x - g.position.x) * g.normal.x + (cam.position.y - g.position.y) * g.normal.y > .05;
   },
   region() { // screen rectangle that can change: moving bodies plus everything their shadows sweep on the way down to the floor
@@ -384,7 +425,7 @@ const clip = {
         v.applyMatrix4(cam.matrixWorldInverse); if (v.z > -.05) return [0, 0, w, h]; v.applyMatrix4(cam.projectionMatrix); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } }
     const X = q => Math.min(w, Math.max(0, (q + 1) / 2 * w)), Y = q => Math.min(h, Math.max(0, (q + 1) / 2 * h)); return [Math.floor(X(x0)) - 12, Math.floor(Y(y0)) - 12, Math.ceil(X(x1)) + 12, Math.ceil(Y(y1)) + 12];
   },
-  frame(i, full) { const R = A.run; place(A, R.o[i], R.b[i], R.r[i]); A.robot.eyes(!!R.eye[i]); world.updateMatrixWorld(true); const b = clip.region(), p = clip.box; clip.box = b;
+  frame(i, full) { const R = A.run; place(A, R.o[i], R.b[i], R.r[i]); if (clip.gait) A.obst[0].s.walk(...clip.gait[i]); A.robot.eyes(!!R.eye[i]); world.updateMatrixWorld(true); const b = clip.region(), p = clip.box; clip.box = b;
     if (p && !full) { const x = Math.min(b[0], p[0]), y = Math.min(b[1], p[1]); gl.setScissorTest(true); gl.setScissor(x, y, Math.max(b[2], p[2]) - x, Math.max(b[3], p[3]) - y); } else gl.setScissorTest(false); gl.render(scene, cam); },
   matrices: () => ({ view: cam.matrixWorldInverse.elements.slice(), proj: cam.projectionMatrix.elements.slice() }),
   read(buf) { const g = gl.getContext(), w = gl.domElement.width, h = gl.domElement.height; buf = buf && buf.length === w * h * 4 ? buf : new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, buf); return buf; } // bottom row first

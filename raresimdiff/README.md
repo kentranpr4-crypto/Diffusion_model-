@@ -464,7 +464,7 @@ A finished run or campaign is never overwritten.
 
 ### 10.7 Tests and quality gates
 ```bash
-python -m pytest                                                      # 83 tests (CPU)
+python -m pytest                                                      # 95 tests (CPU)
 python -m raresimdiff.gates --stage local --data-dir data/raresimdiff_v1   # gates G0–G5
 ```
 `data/raresimdiff_v1` is not in git; extract it from the bundle in `dist/` or rebuild it with `scripts/build_dataset.sh`.
@@ -513,7 +513,7 @@ configs/  scripts/  tests/  docs/
 ## 13. RareWorld: video world model (next stage, not trained yet)
 
 RareWorld predicts the *video* that follows from one start frame, the robot commands and (optionally) the event signal. It is trained on
-384,384 rendered frames of 2,800 generated scenarios, and its videos are scored against the MuJoCo state: does the object fall when it should,
+rendered MuJoCo episodes of 14,000 scenarios (10 situations, videos still being rendered), and its videos are scored against the MuJoCo state: does the object fall when it should,
 does the robot follow the commands, and do step-skipping accelerators (DiCache, WorldCache, as studied by RoboWorM) keep the rare physics right?
 
 Code, data pipeline and tests are complete; **there are no quality results yet**, because the single GPU run has not been started.

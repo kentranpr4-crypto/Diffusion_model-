@@ -32,4 +32,4 @@ eval:
   few_steps: 10           # honest baseline for caching: simply fewer sampler steps
   dicache: [{thresh: 0.05}, {thresh: 0.1}, {thresh: 0.2}, {thresh: 0.35}, {thresh: 0.2, probe: 2}]
   worldcache: [{thresh: 0.1}, {thresh: 0.2}, {thresh: 0.4}, {thresh: 0.7}, {thresh: 0.4, probe: 2}]
-gpu: {min_vram_gb: 20, min_disk_gb: 30, min_ram_gb: 16}
+gpu: {min_vram_gb: 20, min_disk_gb: 75, min_ram_gb: 16}

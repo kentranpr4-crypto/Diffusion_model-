@@ -73,7 +73,7 @@ def training_loss(model, b: Dict[str, torch.Tensor], cfg: FlowConfig, gen: torch
 @torch.no_grad()
 def rollout(model: CausalVideoDiT, z0: torch.Tensor, act: torch.Tensor, ev: torch.Tensor, cfg: FlowConfig, seed: int = 0,
             use_events: bool = True, cache=None, steps: Optional[int] = None) -> torch.Tensor:
-    """z0 (B,C,H,W) first frame; act (B,F,24), ev (B,F,7) for all F frames. Returns (B,F,C,H,W) latents; frame 0 is z0 itself.
+    """z0 (B,C,H,W) first frame; act (B,F,24), ev (B,F,15) for all F frames. Returns (B,F,C,H,W) latents; frame 0 is z0 itself.
     cache: None, or a skipper from cache.py (one instance per rollout call; it keeps its own statistics)."""
     B, F = act.shape[:2]
     dev, K, n = z0.device, cfg.chunk, steps or cfg.steps

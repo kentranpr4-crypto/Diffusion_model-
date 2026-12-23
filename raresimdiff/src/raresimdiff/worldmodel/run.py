@@ -227,7 +227,7 @@ def evaluate_all(c: Dict, run: Path, store: Store, ae: FrameAE, reader: Reader, 
 
 
 def report(c: Dict, r: Dict) -> str:
-    cols = [("robot_err_mm", "robot err (mm)"), ("obj_err_mm", "object err (mm)"), ("outcome", "object ends right"), ("trolley_err_mm", "trolley err (mm)"),
+    cols = [("robot_err_mm", "robot err (mm)"), ("obj_err_mm", "object err (mm)"), ("outcome", "object ends right"), ("trolley_err_mm", "obstacle err (mm)"),
             ("jerk_flagged", "jerk flagged"), ("shape_flagged", "robot shape flagged"), ("psnr_moving", "PSNR moving (dB)")]
     fmt = lambda v: "" if v is None else f"{v:.3g}" if abs(v) < 10 else f"{v:.0f}"
     L = ["# RareWorld: held-out results", "", f"{r['test_clips']} test clips from scenarios never seen in training. Errors are against the MuJoCo state, read from the video.",
@@ -237,8 +237,14 @@ def report(c: Dict, r: Dict) -> str:
             continue
         L += [f"## {g}", "", "| video | " + " | ".join(b for _, b in cols) + " |", "|---|" + "---:|" * len(cols)]
         L += [f"| {k} | " + " | ".join(fmt(s[g].get(a)) for a, _ in cols) + " |" for k, s in r["scores"].items() if g in s] + [""]
+    ev, S_ = sorted({g for s in r["scores"].values() for g in s if g.startswith("event: ")}), r["scores"]
+    who = [w for w in ("real video", "world model", "world model, commands only") if w in S_]
+    L += ["## Every event", "", "Each cell: " + " / ".join(who) + ".", "", "| event | clips | robot err (mm) | object err (mm) | object ends right | obstacle err (mm) |", "|---|---:|---:|---:|---:|---:|"]
+    for g in ev:
+        cell = lambda a: " / ".join(fmt(S_[w].get(g, {}).get(a)) for w in who) if any(a in S_[w].get(g, {}) for w in who) else ""
+        L.append(f"| {g[7:]} | {S_[who[0]][g]['clips']} | " + " | ".join(cell(a) for a in ("robot_err_mm", "obj_err_mm", "outcome", "trolley_err_mm")) + " |")
     f = r["follows_commands"]
-    L += ["## Does the video follow the commands?", "", f"Two test clips with the same first frame but different commands: the generated robot is closer to its own true motion in "
+    L += ["", "## Does the video follow the commands?", "", f"Two test clips with the same first frame but different commands: the generated robot is closer to its own true motion in "
           f"{f['world model']['own_motion_closer']} of {f['world model']['clips']} clips (0.5 = commands ignored; real video: {f['real video']['own_motion_closer']}).", "",
           "## Step skipping (batch 1, settings chosen on val)", "", "| sampler | ms/frame | speedup | blocks run | robot err | object err | object ends right |", "|---|---:|---:|---:|---:|---:|---:|"]
     for k, s in r["step_skipping_on_test"].items():

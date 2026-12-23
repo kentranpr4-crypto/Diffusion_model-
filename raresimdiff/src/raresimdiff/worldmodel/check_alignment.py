@@ -39,6 +39,14 @@ def track(v: np.ndarray, p: np.ndarray, half: int = 9, search: int = 14):
     return tuple(np.array(q).reshape(-1, 2) for q in (err, vel, far))
 
 
+def marks_on(c: Dict, xy: np.ndarray) -> np.ndarray:
+    """A well textured point of an obstacle: side of a trolley, chest of a person, dark handle of the sliding door (its glass has no texture)."""
+    kind = c.get("extra", {}).get("kind")
+    if kind == "door_closing":
+        return np.c_[xy[:, 0], xy[:, 1] + 0.44 * c["extra"]["dir"][1], np.full(len(xy), 0.9)]
+    return np.c_[xy, np.full(len(xy), 1.2 if kind == "person_crossing" else 0.55)]
+
+
 def check(clips: List[Dict], videos: Dict[str, bytes]) -> Dict[str, float]:
     E, V, D = [], [], []
     for c in clips:
@@ -47,7 +55,7 @@ def check(clips: List[Dict], videos: Dict[str, bytes]) -> Dict[str, float]:
         v, t = decode_mp4(videos[c["id"]]), truth_arrays(c)
         assert len(v) == c["frames"], c["id"]
         r = robot_keypoints(t["r"])[:, :3].mean(1)
-        pts = [r] + [np.c_[t["tro"][:, j], np.full(len(v), 0.55)] for j in (0, 1) if np.isfinite(t["tro"][0, j, 0])]
+        pts = [r] + [marks_on(c, t["tro"][:, j]) for j in (0, 1) if np.isfinite(t["tro"][0, j, 0])]
         for P in pts:
             for a, b in zip((E, V, D), track(v, project(P, c["camera"])[:, :2])):
                 a.append(b)

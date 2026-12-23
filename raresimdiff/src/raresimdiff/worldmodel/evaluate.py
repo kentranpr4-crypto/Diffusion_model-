@@ -112,6 +112,7 @@ def summarise(rows: List[Dict]) -> Dict:
     g = defaultdict(list)
     for r in rows:
         g[group_of(r)].append(r)
+        g["event: " + r["event"]].append(r)
         if r["event"] != "nominal":
             g["rare, all"].append(r)
     return {"all": agg(rows), **{k: agg(v) for k, v in sorted(g.items())}}

@@ -28,6 +28,21 @@ Giả định:             Máy thuê là RTX 4090 24 GB, có internet, từ 8 C
 | AC-05 | Toàn bộ pipeline đo tốc độ → mã hoá → train → sinh → chấm → báo cáo chạy được với model tí hon trên CPU | test tự động |
 | AC-06 | Trước khi train: tự đo tốc độ trên GPU thật, in giờ xong, dừng nếu quá chậm | test tự động (nhánh từ chối) + chạy trên GPU |
 
+## TIP bổ sung: data gấp 5 và 5 loại sự kiện mới (chủ việc chốt cùng ngày)
+
+```text
+Mục tiêu:      28.000 clip (14.000 kịch bản), 10 loại tình huống; thêm người cắt ngang, cửa đóng, sàn ướt, lệnh trễ, kẹt khớp.
+Giới hạn:      5.600 clip cũ và tập test cũ giữ nguyên từng byte; không train GPU.
+Được tự làm:   Quy tắc của từng sự kiện, số lượng từng loại, góc máy, hình vẽ.
+Cần chủ việc:  Duyệt push khoảng 2,8 GB video (lần duyệt trước là 0,55 GB); thuê GPU.
+```
+
+| AC | Tiêu chí quan sát được | Cách kiểm |
+|---|---|---|
+| AC-07 | Sự kiện mới đổi chuyển động thật trong MuJoCo, và chỉ từ lúc nó xảy ra | phản chứng: cùng cảnh, cùng lệnh, tắt sự kiện |
+| AC-08 | Hình đúng vị trí người, cửa, vũng nước; clip loại cũ vẽ ra không đổi | bám ảnh, xem ảnh, so byte file mp4 |
+| AC-09 | Không kịch bản nào ở hai tập; kịch bản train mới không trùng test cũ | đếm trên index, khoảng cách tham số gần nhất |
+
 ## Quyết định đã đưa ra
 
 | Quyết định | Lý do |
@@ -38,6 +53,9 @@ Giả định:             Máy thuê là RTX 4090 24 GB, có internet, từ 8 C
 | Độ dài train = ngân sách giờ, quy ra số bước sau khi đo GPU thật | chỉ có một lần train, không được vượt giờ dự kiến |
 | Chọn trọng số theo val loss thấp nhất | lần train trước bị overfit sau bước 6.000 |
 | Bỏ đoán độ sâu trong bộ đọc, giải tư thế robot từ 8 điểm ảnh; đưa khung đầu có đánh dấu vật vào bộ đọc | phép thử CPU cho thấy cách ban đầu sai 353 mm với vật thể (xem dưới) |
+| Bố cục cảnh của sự kiện mới lấy từ generator, bản thân sự kiện tạo bằng quy tắc | generator chưa từng học các loại này; tài liệu phải nói rõ, không gán công cho mô hình diffusion |
+| Kịch bản thêm của loại cũ chỉ vào tập train; loại mới có val / test riêng (2 % / 3,5 %) | giữ test cũ so sánh được, mà vẫn chấm được loại mới |
+| Cảnh cửa đóng được quay chéo theo hành lang | nhìn ngang thì cánh cửa chỉ còn là một đường kẻ |
 | DiCache / WorldCache viết lại từ adapter của RoboWorM (Apache-2.0), không chép repo gốc | repo gốc của hai phương pháp không ghi giấy phép |
 
 ## Phép thử trên CPU (không phải kết quả chất lượng)

@@ -9,6 +9,7 @@ import torch
 
 from .autoencoder import FrameAE, from_int8, to_int8
 from .geometry import HEIGHT, WIDTH
+from .rollouts import EV_DIM
 
 LAT = (16, HEIGHT // 8, WIDTH // 8)
 
@@ -57,7 +58,9 @@ def truth_arrays(c: Dict) -> Dict[str, np.ndarray]:
     tro = np.full((F, 2, 2), np.nan, np.float32)
     for j, ob in enumerate(c["obstacles"]):
         tro[:, ob["slot"]] = np.array([b[j] for b in r["b"]])
-    return {"act": np.asarray(r["act"], np.float32).reshape(F, -1), "ev": np.asarray(r["ev"], np.float32), "r": np.asarray(r["r"], np.float32),
+    ev = np.asarray(r["ev"], np.float32)
+    ev = np.pad(ev, ((0, 0), (0, EV_DIM - ev.shape[1])))            # shards 000-111 were written before the five new events existed
+    return {"act": np.asarray(r["act"], np.float32).reshape(F, -1), "ev": ev, "r": np.asarray(r["r"], np.float32),
             "tgt": tgt, "tro": tro}
 
 

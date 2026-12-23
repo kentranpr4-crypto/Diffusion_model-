@@ -4,7 +4,7 @@ RareSimDiff generates rare *scenarios*. RareWorld generates the *video* of what 
 (optionally) the event signal, it predicts the following frames of the lab, 384 x 224 at 12.5 fps. It is trained on renders of the project's own
 MuJoCo episodes, so every generated frame can be checked against the true physical state.
 
-**Status: code, data and tests are complete; the network has not been trained yet.** This document contains no quality results.
+**Status: code and tests are complete, the videos of the larger dataset are being rendered, the network has not been trained yet.** This document contains no quality results.
 
 ## 1. Question
 
@@ -19,18 +19,42 @@ simulator truth is known, so the object itself can be checked as well, not only 
 
 | Item | Value |
 |---|---|
-| Scenarios | 2,800 from the trained RareSimDiff generator, validated in MuJoCo |
-| Clips | 5,600 = two per scenario: same start frame, different commands (policy or scripted baseline, and an explorer with random offsets) |
-| Frames | 384,384 at 384 x 224, 12.5 fps (one frame = 4 control steps of 20 ms); about 8.5 h of video |
-| Split | by scenario: train 5,042, val 210, test 348 clips |
-| Outcomes | success 3,041, object dropped 1,259, grasp failed 861, trolley collision 431, timeout 8 |
-| Conditioning per frame | 24 numbers (4 x 6 robot commands) and 7 event numbers (loss of friction, pull force, trolley velocities) |
+| Scenarios | 14,000 (planned size; the first 2,800 are final); layouts from the trained RareSimDiff generator, everything simulated in MuJoCo |
+| Clips | 28,000 = two per scenario: same start frame, different commands (policy or scripted baseline, and an explorer with random offsets) |
+| Frames | about 2.0 million at 384 x 224, 12.5 fps (one frame = 4 control steps of 20 ms); about 44 h of video |
+| Split | by scenario, never by clip; exact counts follow when rendering is finished |
+| Conditioning per frame | 24 numbers (4 x 6 robot commands) and 15 event numbers (loss of friction, pull force, velocities of moving obstacles, loss of traction, sideways and turning force, command delay, stuck joint) |
 | Renderer | the 3D lab of this repository (`docs/lab3d`), fixed camera per clip, random side, height, distance and light |
 
-Build it again (CPU only; about 7 minutes, then about 3.5 hours for the video on 4 cores):
+| Situation | Scenarios | Event comes from |
+|---|---:|---|
+| `nominal` | 1,940 | diffusion model |
+| `object_slip` | 2,340 | diffusion model |
+| `moving_obstacle` | 2,560 | diffusion model |
+| `perception_degradation` | 800 | diffusion model |
+| `slip_and_perception` | 1,360 | diffusion model |
+| `person_crossing`, `door_closing`, `wet_floor`, `command_delay`, `joint_stuck` | 1,000 each | rules, layout from the diffusion model |
+
+The five new events are **not** produced by the diffusion model, which was never trained on them. Their scenes are generated layouts; the event is
+drawn from the rules in `worldmodel/rare_events.py` and acts through MuJoCo:
+
+- `person_crossing`: a person walks across the corridor, may stop in the middle or turn back, and stops when touched
+- `door_closing`: a sliding glass door closes the corridor, waits, opens again, and reverses when it touches the robot
+- `wet_floor`: inside a puddle the wheels keep 2 to 25 % of their traction; the drain slope pulls sideways and uneven grip turns the base
+- `command_delay`: from some moment on, commands reach the motors 0.12 to 0.8 s late; nothing in the picture shows it
+- `joint_stuck`: wheels, arm reach, arm lift or gripper stop following commands, for a while or for good
+
+Shards 000-111 hold the first 2,800 scenarios with their own validation and test split. The later shards add training scenarios for the known
+events, and training, validation and test scenarios for the new ones.
+
+Build it again (CPU only; about 1 hour for the physics, then about 18 hours for the video on 4 cores):
 
 ```bash
 python -m raresimdiff.worldmodel.rollouts --checkpoint ../results/campaign_6989f29631/run/export/best.safetensors --policy ../results/campaign_6989f29631/campaign/ppo/diffusion_s0/final.pt --out data/worldmodel_v1 --workers 4
+```
+
+```bash
+python -m raresimdiff.worldmodel.rollouts --extend --checkpoint ../results/campaign_6989f29631/run/export/best.safetensors --policy ../results/campaign_6989f29631/campaign/ppo/diffusion_s0/final.pt --out data/worldmodel_v1 --workers 4
 ```
 
 ```bash
@@ -49,6 +73,38 @@ FFMPEG=$(python -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())") node
 | Events | withheld in 25 % of the training windows | one training run gives both "with events" and "commands only" |
 | Generation | 4 frames at a time, 20 steps | runs for as long as commands arrive |
 
+```text
+ first frame + past frames (384 x 224 RGB)
+        | TAEF1 encoder, frozen, 1.2 M parameters
+ latent 16 x 28 x 48 per frame
+        | rectified flow: z_t = (1 - t) z + t noise, one noise level t per frame
+        | patch 2 x 2 -> linear 64 -> 512
+ 336 tokens per frame (14 x 24), 512 channels                 per frame:  t        commands 24     events 15 + "withheld" flag
+        |                                                               sinusoid 256    MLP            MLP
+        |                                                                  MLP            |              |        + anchor vector (frame 0)
+        |                                                                   +-------------+------- sum --+ = c (512)
+        |                                                                                     | SiLU, linear -> 9 x 512, shared by all blocks
+ 12 x block  <--------------------------- shift, scale, gate for each of the three parts -----+ + own table per block
+   | spatial attention    336 tokens of one frame, 8 heads x 64, 2D rotary positions, normalised queries and keys
+   | temporal attention   one patch position over all earlier frames, causal, rotary positions, key/value cache
+   | MLP                  512 -> 2048 -> 512, GELU
+        | norm, shift and scale from c, linear 512 -> 64, unpatch
+ velocity 16 x 28 x 48 per frame (noise - clean)
+        | 20 Euler steps, 4 frames at once; context = frame 0 + the last 11 frames
+ clean latents of the next 4 frames
+        | TAEF1 decoder, fine-tuned on lab frames, 1.2 M parameters
+ RGB video, 12.5 fps
+```
+
+| Parameters | Count |
+|---|---:|
+| Spatial attention, 12 blocks | 12.6 M |
+| Temporal attention, 12 blocks | 12.6 M |
+| MLP, 12 blocks | 25.2 M |
+| Conditioning (noise level, commands, events, modulation) | 3.9 M |
+| Input and output layers | 0.07 M |
+| **Total** | **54.3 M** |
+
 The evaluated weights are the EMA weights with the lowest validation loss, not the last ones.
 
 ## 4. Evaluation (written automatically to `runs/rareworld_*/evaluation/REPORT.md`)
@@ -59,14 +115,15 @@ The evaluated weights are the EMA weights with the lowest validation loss, not t
 - Robot: position error, plus two checks after KIVA (RoboWorM) with thresholds at the 95th percentile of real validation clips: `shape` (how far the
   points are from any possible robot pose) and `jerk`.
 - Object: distance to the MuJoCo position in the image plane, in mm, and whether it ends where it should (within 10 cm, or hidden behind the bench in both).
+- All scores are also listed per event, so weak events cannot hide in the average.
 - Baselines: a frozen first frame; commands only; fewer sampler steps.
 - DiCache and WorldCache: settings are chosen on validation clips, then compared once on test clips at batch 1, with intervals over scenarios.
 
 ## 5. Train on the rented GPU (one launch)
 
-Machine: RTX 4090 24 GB, at least 8 CPU cores, 16 GB RAM (32 GB is better), 30 GB free disk.
+Machine: RTX 4090 24 GB, at least 8 CPU cores, 16 GB RAM (32 GB is better), 75 GB free disk (an NVMe disk; the encoded frames need about 43 GB).
 
-Get the videos (about 0.6 GB, kept on the separate branch `wm-data` so that the code branch stays small), from the repository root:
+Get the videos (about 2.8 GB, kept on the separate branch `wm-data` so that the code branch stays small), from the repository root:
 
 ```bash
 git clone --depth 1 --branch wm-data https://github.com/kentranpr4-crypto/Diffusion_model-.git raresimdiff/data/worldmodel_v1
@@ -90,7 +147,7 @@ After an interruption:
 bash run_worldmodel_once.sh --resume
 ```
 
-Before the machine is deleted, copy everything except the large working files (`store/`, about 8 GB, and `ckpt/`, about 1 GB):
+Before the machine is deleted, copy everything except the large working files (`store/`, about 43 GB, and `ckpt/`, about 1 GB):
 
 ```bash
 tar -czf ~/rareworld_results.tar.gz --exclude=store --exclude=ckpt -C runs $(ls runs | grep rareworld_)
@@ -103,6 +160,8 @@ before training if fewer than 20,000 steps would fit. A finished run is never ov
 
 ## 6. Limits
 
+- The new events follow hand-written rules and simple physics: the person is a cylinder that walks in a straight line and does not avoid the robot,
+  and a wet floor is a change of motor gain, damping and side force.
 - The world is one simulated lab with one proxy robot. Nothing here shows transfer to real cameras or real robots.
 - Object keypoints are inferred by a network; when the hand hides the object, its position is an estimate.
 - Forces and friction are given as inputs in the "with events" mode; the model predicts their visible consequences, it does not measure them.

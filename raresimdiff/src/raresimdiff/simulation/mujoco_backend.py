@@ -26,10 +26,17 @@ class MuJoCoBackend(SimulatorBackend):
         self.spec: S.ScenarioSpec | None = None
         self.n_sub = int(round(self.cfg.control_dt / self.cfg.timestep))
 
+    # hooks for worldmodel/rare_events.py, which adds events the generator does not know
+    def _build_xml(self, scenario: S.ScenarioSpec) -> str:
+        return build_mjcf(scenario, self.cfg)
+
+    def _build_injector(self, scenario: S.ScenarioSpec, ids: Dict[str, Any]) -> EventInjector:
+        return EventInjector(scenario, ids)
+
     # ------------------------------------------------------------------ reset
     def reset(self, scenario: S.ScenarioSpec) -> np.ndarray:
         self.spec = scenario
-        xml = build_mjcf(scenario, self.cfg)
+        xml = self._build_xml(scenario)
         self.model = mujoco.MjModel.from_xml_string(xml)
         self.data = mujoco.MjData(self.model)
         m = self.model
@@ -51,7 +58,7 @@ class MuJoCoBackend(SimulatorBackend):
                              for ob in scenario.obstacles],
         }
         self._build_geom_categories()
-        self.events = EventInjector(scenario, ids)
+        self.events = self._build_injector(scenario, ids)
         self.perception = PerceptionModel(scenario.glob, seed=scenario.seed + 1)
         self.t = 0.0
         self.step_count = 0

@@ -24,7 +24,7 @@ class WMConfig:
     heads: int = 8
     mlp_ratio: float = 4.0
     act_dim: int = 24
-    ev_dim: int = 7
+    ev_dim: int = 15
 
 
 def _rot(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
@@ -116,7 +116,7 @@ class CausalVideoDiT(nn.Module):
         return self.inp(z)
 
     def condition(self, act, ev, ev_drop, anchor) -> torch.Tensor:
-        """act (B,T,24), ev (B,T,7), ev_drop (B,) bool = event signal withheld, anchor (B,T) bool. Noise level is added per step."""
+        """act (B,T,24), ev (B,T,15), ev_drop (B,) bool = event signal withheld, anchor (B,T) bool. Noise level is added per step."""
         d = ev_drop[:, None, None].to(ev.dtype).expand(-1, ev.shape[1], 1)
         return self.a_mlp(act) + self.e_mlp(torch.cat([ev * (1 - d), d], -1)) + self.anchor * anchor[..., None]
 

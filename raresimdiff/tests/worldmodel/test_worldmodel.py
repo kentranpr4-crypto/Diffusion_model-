@@ -141,7 +141,7 @@ def _inputs(B=2, T=10):
     an = torch.zeros(B, T)
     an[:, 0] = 1
     r = lambda *s: torch.randn(*s, generator=g)
-    return r(B, T, 16, 8, 12), torch.rand(B, T, generator=g), r(B, T, 24), r(B, T, 7), torch.tensor([False, True]), an, torch.arange(T)
+    return r(B, T, 16, 8, 12), torch.rand(B, T, generator=g), r(B, T, 24), r(B, T, 15), torch.tensor([False, True]), an, torch.arange(T)
 
 
 @torch.no_grad()
@@ -187,7 +187,7 @@ def test_full_size_model_and_overfit():
     m, fc = CausalVideoDiT(WMConfig(height=4, width=4, dim=64, depth=2, heads=4)), FlowConfig()
     g = torch.Generator().manual_seed(0)
     b = {"z": torch.randn(4, 16, 16, 4, 4, generator=g) * 0.3 + torch.randn(4, 1, 16, 4, 4, generator=g), "act": torch.randn(4, 16, 24, generator=g),
-         "ev": torch.randn(4, 16, 7, generator=g), "start": torch.tensor([1, 1, 5, 9])}
+         "ev": torch.randn(4, 16, 15, generator=g), "start": torch.tensor([1, 1, 5, 9])}
     opt = torch.optim.AdamW(m.parameters(), 2e-3)
     L = []
     for i in range(80):
@@ -202,7 +202,7 @@ def test_full_size_model_and_overfit():
 # ---------------------------------------------------------------------------------------------- step skipping
 def _roll(net, cache=None):
     g = torch.Generator().manual_seed(2)
-    return rollout(net, torch.randn(1, 16, 8, 12, generator=g), torch.randn(1, 9, 24, generator=g), torch.randn(1, 9, 7, generator=g), FlowConfig(steps=8), seed=3, cache=cache)
+    return rollout(net, torch.randn(1, 16, 8, 12, generator=g), torch.randn(1, 9, 24, generator=g), torch.randn(1, 9, 15, generator=g), FlowConfig(steps=8), seed=3, cache=cache)
 
 
 @pytest.mark.parametrize("method", ["dicache", "worldcache"])
