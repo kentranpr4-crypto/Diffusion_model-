@@ -47,7 +47,7 @@ Cần chủ việc:  Duyệt push khoảng 2,8 GB video (lần duyệt trước 
 
 | Quyết định | Lý do |
 |---|---|
-| Hướng B: train world model nhỏ của riêng mình thay vì chạy RoboWorM trên model lớn | RoboWorM đo và tăng tốc world model có sẵn, không sinh dữ liệu; model lớn không fine-tune được trong 24 GB |
+| Hướng B: train world model nhỏ của riêng mình thay vì chạy RoboWorM trên model lớn | RoboWorM đo và tăng tốc world model có sẵn, không sinh dữ liệu. Đính chính: LoRA cho model cỡ 1,3 tỷ tham số vẫn vừa 24 GB; lý do chọn model nhỏ là thời gian train, sinh theo lệnh từng đoạn và chạy nhẹ |
 | 2.800 kịch bản × 2 clip cùng khung đầu, khác lệnh | buộc model phải đọc lệnh; dùng để đo "video có theo lệnh không" |
 | Ẩn tín hiệu sự kiện ở 25 % cửa sổ train | một lần train trả lời được cả hai câu hỏi "có sự kiện" và "chỉ có lệnh" |
 | Độ dài train = ngân sách giờ, quy ra số bước sau khi đo GPU thật | chỉ có một lần train, không được vượt giờ dự kiến |
