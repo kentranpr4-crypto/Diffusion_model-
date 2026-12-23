@@ -43,6 +43,9 @@ Cần chủ việc:  Duyệt push khoảng 2,8 GB video (lần duyệt trước 
 | AC-08 | Hình đúng vị trí người, cửa, vũng nước; clip loại cũ vẽ ra không đổi | bám ảnh, xem ảnh, so byte file mp4 |
 | AC-09 | Không kịch bản nào ở hai tập; kịch bản train mới không trùng test cũ | đếm trên index, khoảng cách tham số gần nhất |
 
+Kết quả: **AC-07 PASS** (12 test, có phản chứng). **AC-08 PASS trên mẫu** (người 86 điểm bám lệch 0,35 px; cửa 14 điểm lệch 0,39 px; 2 clip cũ giống hệt từng byte), sẽ đo
+lại trên dữ liệu đã render. **AC-09 PASS**: 14.000 kịch bản, 0 ở hai tập, 112 shard cũ khớp SHA-256; 13/349 kịch bản test có hàng xóm train gần hơn 0,1, hầu hết là hành lang trống.
+
 ## TIP bổ sung: hai ứng dụng cho robot (chủ việc chốt cùng ngày)
 
 ```text

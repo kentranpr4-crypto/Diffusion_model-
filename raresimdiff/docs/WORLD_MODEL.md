@@ -19,10 +19,11 @@ simulator truth is known, so the object itself can be checked as well, not only 
 
 | Item | Value |
 |---|---|
-| Scenarios | 14,000 (planned size; the first 2,800 are final); layouts from the trained RareSimDiff generator, everything simulated in MuJoCo |
+| Scenarios | 14,000; layouts from the trained RareSimDiff generator, everything simulated in MuJoCo |
 | Clips | 28,000 = two per scenario: same start frame, different commands (policy or scripted baseline, and an explorer with random offsets) |
-| Frames | about 2.0 million at 384 x 224, 12.5 fps (one frame = 4 control steps of 20 ms); about 44 h of video |
-| Split | by scenario, never by clip; exact counts follow when rendering is finished |
+| Frames | 2,037,242 at 384 x 224, 12.5 fps (one frame = 4 control steps of 20 ms); about 45 h of video |
+| Split | by scenario, never by clip: train 26,892, val 410, test 698 clips; 0 scenarios in two splits |
+| Outcomes | success 16,455, object dropped 4,282, grasp failed 3,669, collision 3,458, timeout 136 |
 | Conditioning per frame | 24 numbers (4 x 6 robot commands) and 15 event numbers (loss of friction, pull force, velocities of moving obstacles, loss of traction, sideways and turning force, command delay, stuck joint) |
 | Renderer | the 3D lab of this repository (`docs/lab3d`), fixed camera per clip, random side, height, distance and light |
 
@@ -34,6 +35,10 @@ simulator truth is known, so the object itself can be checked as well, not only 
 | `perception_degradation` | 800 | diffusion model |
 | `slip_and_perception` | 1,360 | diffusion model |
 | `person_crossing`, `door_closing`, `wet_floor`, `command_delay`, `joint_stuck` | 1,000 each | rules, layout from the diffusion model |
+
+Two things to know about this data. In 23 training clips the episode ends before the event starts, so they show normal motion under an event label.
+And 13 of the 349 test scenarios have a very similar training scenario (parameter distance below 0.1; the median is about 0.6): almost all of them are
+empty corridors, where only the length and the floor friction can differ. Camera, light and commands still differ.
 
 The five new events are **not** produced by the diffusion model, which was never trained on them. Their scenes are generated layouts; the event is
 drawn from the rules in `worldmodel/rare_events.py` and acts through MuJoCo:
@@ -146,7 +151,7 @@ add warnings; it does not replace certified obstacle detection or an emergency s
 
 ## 5. Train on the rented GPU (one launch)
 
-Machine: RTX 4090 24 GB, at least 8 CPU cores, 16 GB RAM (32 GB is better), 75 GB free disk (an NVMe disk; the encoded frames need about 43 GB).
+Machine: RTX 4090 24 GB, at least 8 CPU cores, 16 GB RAM (32 GB is better), 75 GB free disk (an NVMe disk; the encoded frames need about 44 GB).
 
 Get the videos (about 2.8 GB, kept on the separate branch `wm-data` so that the code branch stays small), from the repository root:
 
@@ -172,7 +177,7 @@ After an interruption:
 bash run_worldmodel_once.sh --resume
 ```
 
-Before the machine is deleted, copy everything except the large working files (`store/`, about 43 GB, and `ckpt/`, about 1 GB):
+Before the machine is deleted, copy everything except the large working files (`store/`, about 44 GB, and `ckpt/`, about 1 GB):
 
 ```bash
 tar -czf ~/rareworld_results.tar.gz --exclude=store --exclude=ckpt -C runs $(ls runs | grep rareworld_)
