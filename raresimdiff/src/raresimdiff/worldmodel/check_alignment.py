@@ -15,6 +15,15 @@ from .data import decode_mp4, read_rollouts, read_videos, rendered_shards, truth
 from .geometry import HEIGHT, WIDTH, project, robot_keypoints
 
 
+MIN_CORNER = 40.0
+
+
+def corner_strength(patch: np.ndarray) -> float:
+    """Smaller eigenvalue of the structure tensor: near 0 on plain surfaces and along straight edges, where a patch can slide unnoticed."""
+    gy, gx = np.gradient(patch.mean(-1))
+    return float(np.linalg.eigvalsh([[(gx * gx).mean(), (gx * gy).mean()], [(gx * gy).mean(), (gy * gy).mean()]])[0])
+
+
 def track(v: np.ndarray, p: np.ndarray, half: int = 9, search: int = 14):
     """v (T,H,W,3) uint8, p (T,2) expected pixels. Returns found - expected, pixel velocity and distance from frame 0."""
     g, m = v.astype(np.float32), half + search + 1
@@ -22,6 +31,8 @@ def track(v: np.ndarray, p: np.ndarray, half: int = 9, search: int = 14):
     if not (m <= c[0, 0] < WIDTH - m and m <= c[0, 1] < HEIGHT - m):
         return (np.zeros((0, 2)),) * 3
     tpl = g[0, c[0, 1] - half:c[0, 1] + half + 1, c[0, 0] - half:c[0, 0] + half + 1]
+    if corner_strength(tpl) < MIN_CORNER:
+        return (np.zeros((0, 2)),) * 3
     sub, err, vel, far = p[0] - c[0], [], [], []
     for k in range(1, len(v) - 1):
         x, y = c[k]
