@@ -71,38 +71,48 @@ def training_loss(model, b: Dict[str, torch.Tensor], cfg: FlowConfig, gen: torch
 
 
 @torch.no_grad()
+def next_frames(model: CausalVideoDiT, ctx: torch.Tensor, act: torch.Tensor, ev: torch.Tensor, drop: torch.Tensor, cfg: FlowConfig,
+                gen: torch.Generator, steps: Optional[int] = None, cache=None) -> torch.Tensor:
+    """ctx (B,H,C,H',W'): clean latents of frame 0 and the H-1 frames before the new ones; act, ev (B,H+k,.) for context and new frames.
+    drop (B,) bool = event signal withheld. Returns the k new frames."""
+    B, H = ctx.shape[:2]
+    dev, k, n = ctx.device, act.shape[1] - H, steps or cfg.steps
+    ts = shifted(torch.linspace(1, 0, n + 1, device=dev), cfg.shift)
+    pos = torch.arange(H + k, device=dev)
+    anchor = torch.zeros(B, H + k, device=dev)
+    anchor[:, 0] = 1.0
+    cond = model.condition(act, ev, drop, anchor)
+    e, _ = model.modulation(torch.zeros(B, H, device=dev), cond[:, :H])
+    _, past = model.run(model.tokens(ctx), e, model.rope_t(pos[:H]), keep=True)
+    rope = model.rope_t(pos[H:])
+    z = torch.randn(B, k, *ctx.shape[2:], device=dev, generator=gen, dtype=ctx.dtype)
+    if cache is not None:
+        cache.begin(n)
+    for i in range(n):
+        e, c = model.modulation(ts[i].expand(B, k), cond[:, H:])
+        x = model.tokens(z)
+        y = model.run(x, e, rope, past=past) if cache is None else cache.step(model, x, z, e, rope, past)
+        z = z + (ts[i + 1] - ts[i]) * model.finish(y, c).to(z.dtype)
+    return z
+
+
+@torch.no_grad()
 def rollout(model: CausalVideoDiT, z0: torch.Tensor, act: torch.Tensor, ev: torch.Tensor, cfg: FlowConfig, seed: int = 0,
             use_events: bool = True, cache=None, steps: Optional[int] = None) -> torch.Tensor:
-    """z0 (B,C,H,W) first frame; act (B,F,24), ev (B,F,15) for all F frames. Returns (B,F,C,H,W) latents; frame 0 is z0 itself.
+    """z0 (B,C,H,W) first frame, or (B,n,C,H,W) the first n known frames; act (B,F,24), ev (B,F,15) for all F frames.
+    Returns (B,F,C,H,W) latents that begin with the known frames.
     cache: None, or a skipper from cache.py (one instance per rollout call; it keeps its own statistics)."""
+    known = z0[:, None] if z0.ndim == 4 else z0
     B, F = act.shape[:2]
-    dev, K, n = z0.device, cfg.chunk, steps or cfg.steps
+    dev, f = known.device, known.shape[1]
     gen = torch.Generator(device=dev).manual_seed(seed)
-    out = torch.zeros(B, F, *z0.shape[1:], device=dev, dtype=z0.dtype)
-    out[:, 0] = z0
+    out = torch.zeros(B, F, *known.shape[2:], device=dev, dtype=known.dtype)
+    out[:, :f] = known
     drop = torch.full((B,), not use_events, device=dev)
-    ts = shifted(torch.linspace(1, 0, n + 1, device=dev), cfg.shift)
-    f = 1
     while f < F:
-        k = min(K, F - f)
-        h = min(f - 1, cfg.window - 1 - K)                    # recent frames besides the anchor
+        k = min(cfg.chunk, F - f)
+        h = min(f - 1, cfg.window - 1 - cfg.chunk)                    # recent frames besides the anchor
         ids = torch.tensor([0] + list(range(f - h, f + k)), device=dev)
-        pos = torch.arange(len(ids), device=dev)
-        anchor = torch.zeros(B, len(ids), device=dev)
-        anchor[:, 0] = 1.0
-        cond = model.condition(act[:, ids], ev[:, ids], drop, anchor)
-        H = 1 + h
-        e, _ = model.modulation(torch.zeros(B, H, device=dev), cond[:, :H])
-        _, past = model.run(model.tokens(out[:, ids[:H]]), e, model.rope_t(pos[:H]), keep=True)
-        rope = model.rope_t(pos[H:])
-        z = torch.randn(B, k, *z0.shape[1:], device=dev, generator=gen, dtype=z0.dtype)
-        if cache is not None:
-            cache.begin(n)
-        for i in range(n):
-            e, c = model.modulation(ts[i].expand(B, k), cond[:, H:])
-            x = model.tokens(z)
-            y = model.run(x, e, rope, past=past) if cache is None else cache.step(model, x, z, e, rope, past)
-            z = z + (ts[i + 1] - ts[i]) * model.finish(y, c).to(z.dtype)
-        out[:, f:f + k] = z
+        out[:, f:f + k] = next_frames(model, out[:, ids[:1 + h]], act[:, ids], ev[:, ids], drop, cfg, gen, steps, cache)
         f += k
     return out

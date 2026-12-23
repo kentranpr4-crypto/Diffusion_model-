@@ -32,4 +32,6 @@ eval:
   few_steps: 10           # honest baseline for caching: simply fewer sampler steps
   dicache: [{thresh: 0.05}, {thresh: 0.1}, {thresh: 0.2}, {thresh: 0.35}, {thresh: 0.2, probe: 2}]
   worldcache: [{thresh: 0.1}, {thresh: 0.2}, {thresh: 0.4}, {thresh: 0.7}, {thresh: 0.4, probe: 2}]
+  monitor: {steps: 10, samples: 2, fast_steps: 4}      # runtime monitor; the 4-step row is what an embedded board could afford
+  choose: {limit: 0}      # 0 = every held-out scenario with a trolley, person or door
 gpu: {min_vram_gb: 20, min_disk_gb: 75, min_ram_gb: 16}

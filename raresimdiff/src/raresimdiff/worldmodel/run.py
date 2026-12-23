@@ -18,6 +18,7 @@ from ..training.run_dir import code_revision, dependency_versions, gpu_info
 from ..utils.hashing import sha256_file, stable_json_hash
 from ..utils.io import read_json, write_json
 from . import evaluate as E
+from .choose import CANDIDATES, EVENTS as CHOICE_EVENTS, HORIZON, run_choose
 from .audit import RobotAudit
 from .autoencoder import FrameAE, finetune_decoder, from_int8, psnr
 from .cache import CacheConfig, StepSkipper
@@ -25,6 +26,7 @@ from .data import LAT, Store, build_store, decode_mp4, read_rollouts, read_video
 from .flow import FlowConfig, rollout
 from .geometry import HEIGHT, WIDTH, robot_keypoints
 from .model import CausalVideoDiT, WMConfig, count_params
+from .monitor import FAULTS, NORMAL, SCENE, onset, run_monitor
 from .reader import Reader, read_clip, train_reader
 from .rollouts import FRAME_DT
 from .train import WMTrainer, amp_dtype, probe
@@ -131,6 +133,10 @@ def plan(c: Dict, data: Path, dev, log=print) -> Dict:
     val = [q["frames"] for q in clips if q["split"] == "val"][:ec["tune_clips"]]
     h["evaluate"] = (1.25 * bb / ec["batch"] * sum(test) * (2 + ec["few_steps"] / fc.steps) + b1 * sum(val) * (1 + len(ec["dicache"]) + len(ec["worldcache"]))
                      + 3 * b1 * float(np.mean(test)) * min(len(test), ec["cache_clips"])) * 1.15 / 3600
+    s_frame, mon = bb / ec["batch"], ec["monitor"]
+    h["applications"] = 1.25 * s_frame / 3600 * (
+        sum(q["frames"] for q in clips if q["split"] == "test" or q["split"] == "val" and q["event"] in NORMAL) * (mon["steps"] * mon["samples"] + mon["fast_steps"]) / fc.steps
+        + len(CANDIDATES) * HORIZON * len({q["parent"] for q in clips if q["split"] != "train" and q["event"] in CHOICE_EVENTS}))
     e = {"hours": h, "total_hours": sum(h.values()), "steps": steps, "probe": p, "sampler_ms_per_frame": {"batch_1": 1000 * b1, f"batch_{ec['batch']}": 1000 * bb / ec["batch"]},
          "train_frames": nf("train"), "ok": steps >= c["train"]["min_steps"]}
     log(f"model {p['params'] / 1e6:.1f} M parameters, {p['s_per_step']:.3f} s/step measured here, micro-batches {p['micro']}, peak "
@@ -171,7 +177,7 @@ def side_by_side(path, parts: List) -> None:
     write_mp4(path, np.concatenate([label(f[:n], t) for t, f in parts], 2))
 
 
-def evaluate_all(c: Dict, run: Path, store: Store, ae: FrameAE, reader: Reader, model, amp, log=print) -> Dict:
+def evaluate_all(c: Dict, data: Path, run: Path, store: Store, ae: FrameAE, reader: Reader, model, amp, log=print) -> Dict:
     ec, fc, dev = c["eval"], c["fc"], next(model.parameters()).device
     by, test, val = {x["id"]: x for x in store.clips}, store.split("test"), store.split("val")
     if ec["max_clips"]:
@@ -213,6 +219,7 @@ def evaluate_all(c: Dict, run: Path, store: Store, ae: FrameAE, reader: Reader, 
     res = {"scores": {k: E.summarise(v) for k, v in R.items()}, "timing": info, "follows_commands": {k: E.follows_commands(R[k], store) for k in ("real video", "world model")},
            "cache_tuning_on_val": tune, "step_skipping_on_test": {k: {q: w for q, w in s.items() if q != "rows"} for k, s in speed.items()}, "paired_differences": cmp,
            "audit_thresholds": audit.th, "test_clips": len(test)}
+    res["applications"] = applications(c, data, run, store, ae, reader, model, test, val, by, amp, log)
     write_json(run / "evaluation" / "results.json", res)
     write_json(run / "evaluation" / "per_clip.json", {k: [{a: b for a, b in m.items() if a != "_P"} for m in v] for k, v in R.items()})
     (run / "evaluation" / "REPORT.md").write_text(report(c, res))
@@ -224,6 +231,59 @@ def evaluate_all(c: Dict, run: Path, store: Store, ae: FrameAE, reader: Reader, 
             side_by_side(run / "evaluation" / "videos" / f"{x['event']}_{seen[x['event']]}.mp4",
                          [("MuJoCo render", u8(store.latents(x))), ("World model", u8(keep["world model"][x["id"]])), ("Commands only", u8(keep["world model, commands only"][x["id"]]))])
     return res
+
+
+def applications(c: Dict, data: Path, run: Path, store: Store, ae: FrameAE, reader: Reader, model, test, val, by, amp, log) -> Dict:
+    """Two uses of the same trained network: a runtime monitor (monitor.py) and choosing a safe command (choose.py)."""
+    ec, fc, dev, out, vd = c["eval"], c["fc"], next(model.parameters()).device, {}, run / "evaluation" / "videos"
+    u8 = lambda z: ae.decode_u8(z.to(dev)).cpu().numpy()
+    if any(x["event"] in NORMAL for x in val):
+        m = run_monitor(model, store, test, val, fc, ec["monitor"], ec["batch"], amp, log)
+        out["monitor"], s, th = m["table"], m["scores"][m["camera"]], m["th"][m["camera"]]
+        write_json(run / "evaluation" / "monitor_scores.json", {k: {i: np.round(q, 3).tolist() for i, q in v.items()} for k, v in m["scores"].items()})
+        for e in FAULTS + SCENE:
+            x = max((q for q in test if q["event"] == e and onset(store, q) > 0), key=lambda q: s[q["id"]].max(), default=None)
+            if x is not None:
+                real, exp = u8(store.latents(x)), u8(m["pred"][x["id"]])
+                diff = np.clip(np.abs(real.astype(int) - exp).max(-1, keepdims=True) * 3, 0, 255).astype(np.uint8).repeat(3, -1)
+                on = onset(store, x)
+                tag = lambda k: f"score {s[x['id']][k]:.1f} of {th:.1f}" + ("  ALARM" if s[x["id"]][:k + 1].max() > th else "") + ("  event active" if k >= on else "")
+                write_mp4(vd / f"monitor_{e}.mp4", np.concatenate([label(real, "Camera"), label(exp, "Expected from the commands"),
+                                                                   np.concatenate([label(diff[k:k + 1], tag(k)) for k in range(len(diff))])], 2))
+    else:
+        log("monitor: no normal validation clip, skipped")
+    r = run_choose(model, ae, reader, store, data, read_json(data / "index.json")["clips"], fc, ec["batch"], amp, log, ec["choose"]["limit"], ec["choose"].get("horizon", HORIZON))
+    if r:
+        w, clips = r["rows"]["world model"], by
+        r["paired"] = {f"{k}: world model minus {o}": paired(w, r["rows"][o], k, clips) for o in ("constant velocity", "always go", "scripted controller") for k in ("utility", "collided")}
+        for i, (x, cand, chosen) in enumerate(r.pop("demo")):
+            hit = lambda b: "hits" if b else "clear"
+            write_mp4(vd / f"choice_{i + 1}_{x['event']}.mp4", np.concatenate([label(v, f"{n}: imagined {hit(p)}, MuJoCo {hit(t)}" + ("  <- chosen" if n == chosen else "")) for n, (v, p, t) in cand.items()], 2))
+        out["choice"] = r
+    return out
+
+
+def applications_report(a: Dict) -> List[str]:
+    L, pc = [], lambda v: "" if v is None else f"{100 * v:.0f} %"
+    if "monitor" in a:
+        ev = [e for e in FAULTS + SCENE if any(e in t for t in a["monitor"].values())]
+        L += ["## Application 1: does the monitor notice that something is wrong?", "",
+              "Each cell: detected / median delay after the onset. Thresholds are set on normal validation clips for about 5 % false alarms per clip.",
+              "The wheel encoder is emulated: inside a puddle it reports the commanded motion.", "",
+              "| method | false alarms (normal clips) | " + " | ".join(ev) + " |", "|---|---:|" + "---:|" * len(ev)]
+        for n, t in a["monitor"].items():
+            cell = lambda q: "" if q is None else pc(q["detected"]) + ("" if q["median_delay_s"] is None else f" / {q['median_delay_s']:.2f} s")
+            L.append(f"| {n} | {pc(t['normal']['false_alarms'])} | " + " | ".join(cell(t.get(e)) for e in ev) + " |")
+        L += ["", "AUROC (threshold-free):", "", "| method | " + " | ".join(ev) + " |", "|---|" + "---:|" * len(ev)]
+        L += [f"| {n} | " + " | ".join("" if t.get(e, {}).get("auroc") is None else f"{t[e]['auroc']:.2f}" for e in ev) + " |" for n, t in a["monitor"].items()] + [""]
+    if "choice" in a:
+        r = a["choice"]
+        L += ["## Application 2: choosing a command by imagining its outcome", "", f"One decision per scenario ({r['scenarios']}); every choice is executed in MuJoCo for {HORIZON * 0.08:.1f} s. Utility = progress in m "
+              "minus 3 per collision. The scripted controller reacts continuously, all others commit to one command.", "", "| decision | collisions | progress (m) | utility |", "|---|---:|---:|---:|"]
+        L += [f"| {k} | {pc(v['collision_rate'])} | {v['progress_m']:.2f} | {v['utility']:.2f} |" for k, v in r["groups"]["all"].items()]
+        L += ["", f"Imagined collisions that agree with MuJoCo: {({k: round(v, 3) for k, v in r['imagined_collision_is_right'].items()})}", "", "| paired difference | mean | 95 % interval |", "|---|---:|---:|"]
+        L += [f"| {k} | {v['mean']} | {v['ci95'][0]} to {v['ci95'][1]} |" for k, v in r["paired"].items() if "mean" in v] + [""]
+    return L
 
 
 def report(c: Dict, r: Dict) -> str:
@@ -252,6 +312,7 @@ def report(c: Dict, r: Dict) -> str:
         L.append(f"| {k} | {s['timing']['ms_per_frame']:.1f} | {s['speedup']}x | {s['timing'].get('blocks_run', 1):.2f} | {fmt(a.get('robot_err_mm'))} | {fmt(a.get('obj_err_mm'))} | {fmt(a.get('outcome'))} |")
     L += ["", "## Paired differences (95 % interval over scenarios)", "", "| comparison | mean | 95 % interval | scenarios |", "|---|---:|---:|---:|"]
     L += [f"| {k} | {v['mean']} | {v['ci95'][0]} to {v['ci95'][1]} | {v['scenarios']} |" for k, v in r["paired_differences"].items() if "mean" in v]
+    L += [""] + applications_report(r.get("applications", {}))
     return "\n".join(L) + "\n"
 
 
@@ -335,7 +396,7 @@ def execute(c: Dict, data: Path, run: Path, dev, est: Dict, log) -> Dict:
         mark("train", t)
     if not done("evaluate"):
         t = time.time()
-        evaluate_all(c, run, store, ae, reader, tr.best(), amp, log)
+        evaluate_all(c, data, run, store, ae, reader, tr.best(), amp, log)
         mark("evaluate", t)
     return {s: read_json(run / "stages" / s)["seconds"] for s in ("encode", "decoder", "reader", "train", "evaluate")}
 

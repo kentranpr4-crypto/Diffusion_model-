@@ -1,5 +1,6 @@
 """World model: data alignment, model maths, step skipping, physics audit and the complete pipeline on a tiny network (CPU)."""
 import copy
+import json
 from pathlib import Path
 import numpy as np
 import pytest
@@ -270,41 +271,21 @@ def test_trolley_report_ignores_absent_and_swapped(sample):
 
 
 # ---------------------------------------------------------------------------------------------- AC-05: everything, end to end
-@pytest.fixture(scope="module")
-def mini(tmp_path_factory, sample):
-    """Six clips of the sample cut to 18 frames: the frame autoencoder needs about 0.3 s per frame on a CPU."""
-    import gzip, io, json, tarfile
-    d, N = tmp_path_factory.mktemp("mini"), 18
-    idx = json.loads((SAMPLE / "index.json").read_text())
-    (d / "rollouts").mkdir()
-    clips = [dict(c, frames=N, run={k: v[:N] if k in ("r", "o", "b", "eye", "hit", "act", "ev") else v for k, v in c["run"].items()}) for c in sample[0][:6]]
-    with gzip.open(d / "rollouts" / "shard_000.jsonl.gz", "wt") as f:
-        f.writelines(json.dumps(c) + "\n" for c in clips)
-    (d / "video").mkdir()
-    with tarfile.open(d / "video" / "shard_000.tar", "w") as t:
-        for c in clips:
-            data.write_mp4(d / "x.mp4", data.decode_mp4(sample[1][c["id"]])[:N], crf=12)
-            b = (d / "x.mp4").read_bytes()
-            m = tarfile.TarInfo(c["id"] + ".mp4")
-            m.size = len(b)
-            t.addfile(m, io.BytesIO(b))
-    idx["clips"] = [dict(x, frames=N, shard="shard_000.jsonl.gz") for x in idx["clips"][:6]]
-    (d / "index.json").write_text(json.dumps(idx))
-    return d
+MINI = ROOT / "tests" / "assets" / "worldmodel_mini"           # 9 clips of 18 frames: every part of the evaluation has something to work on
 
 
 @pytest.fixture(scope="module")
-def smoke(tmp_path_factory, mini):
+def smoke(tmp_path_factory):
     from raresimdiff.worldmodel import run
     out = tmp_path_factory.mktemp("wm")
-    args = ["--config", str(ROOT / "configs" / "worldmodel_smoke.yaml"), "--data", str(mini), "--runs", str(out), "--allow-cpu"]
+    args = ["--config", str(ROOT / "configs" / "worldmodel_smoke.yaml"), "--data", str(MINI), "--runs", str(out), "--allow-cpu"]
     run.main(args + ["--estimate-only"])
     assert not list(out.glob("smoke_*"))                       # the estimate trains nothing
     run.main(args)
     return next(out.glob("smoke_*")), args
 
 
-def test_pipeline_end_to_end(smoke, sample, capsys):
+def test_pipeline_end_to_end(smoke, capsys):
     from raresimdiff.worldmodel import run
     d, args = smoke
     for f in ("COMPLETED", "PLAN.json", "evaluation/results.json", "evaluation/REPORT.md", "export/reader.pth", "export/decoder.pth", "export/config.json"):
@@ -314,7 +295,10 @@ def test_pipeline_end_to_end(smoke, sample, capsys):
     run.main(args)                                             # a finished run is left alone
     assert "never overwritten" in capsys.readouterr().out and (d / "evaluation" / "results.json").read_bytes() == before
     st = data.Store(d / "store")
-    c = next(c for c in sample[0] if c["split"] == "train")
+    app, text = json.loads((d / "evaluation" / "results.json").read_text())["applications"], (d / "evaluation" / "REPORT.md").read_text()
+    assert app["monitor"]["encoders"]["command_delay"]["clips"] == 1 and app["choice"]["scenarios"]["all"] == 1
+    assert "## Application 1" in text and "## Application 2" in text and list((d / "evaluation" / "videos").glob("monitor_*.mp4")) and list((d / "evaluation" / "videos").glob("choice_*.mp4"))
+    c = data.read_rollouts(MINI / "rollouts" / "shard_000.jsonl.gz")[-1]
     k = next(q for q in st.clips if q["id"] == c["id"])
     np.testing.assert_allclose(st.truth(k, "act"), np.array(c["run"]["act"]).reshape(c["frames"], -1)[:k["frames"]], atol=1e-6)
     w = data.Windows(st, "train", 16, 8, 0)
@@ -344,9 +328,9 @@ def test_interrupted_training_continues_identically(smoke, tmp_path):
     assert r.step == 4 and all(torch.equal(x, y) for x, y in zip(a.ema.model.state_dict().values(), r.ema.model.state_dict().values()))
 
 
-def test_plan_refuses_a_gpu_that_is_too_slow(mini):
+def test_plan_refuses_a_gpu_that_is_too_slow():
     from raresimdiff.worldmodel import run
     c = run.load(ROOT / "configs" / "worldmodel_smoke.yaml")
     c["train"].update(min_steps=10 ** 9)
     out = []
-    assert not run.plan(c, mini, "cpu", out.append)["ok"] and any("ABORT" in m for m in out)
+    assert not run.plan(c, MINI, "cpu", out.append)["ok"] and any("ABORT" in m for m in out)

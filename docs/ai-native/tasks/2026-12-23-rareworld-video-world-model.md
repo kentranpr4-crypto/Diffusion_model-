@@ -43,6 +43,22 @@ Cần chủ việc:  Duyệt push khoảng 2,8 GB video (lần duyệt trước 
 | AC-08 | Hình đúng vị trí người, cửa, vũng nước; clip loại cũ vẽ ra không đổi | bám ảnh, xem ảnh, so byte file mp4 |
 | AC-09 | Không kịch bản nào ở hai tập; kịch bản train mới không trùng test cũ | đếm trên index, khoảng cách tham số gần nhất |
 
+## TIP bổ sung: hai ứng dụng cho robot (chủ việc chốt cùng ngày)
+
+```text
+Mục tiêu:      Dùng chính model sẽ train để (1) phát hiện sự cố khi robot chạy, (2) chọn lệnh an toàn bằng cách tưởng tượng kết quả.
+Giới hạn:      Không train thêm; chỉ là phép thử trong mô phỏng; không thay thế cảm biến an toàn.
+```
+
+| AC | Tiêu chí quan sát được | Cách kiểm | Kết quả |
+|---|---|---|---|
+| AC-10 | Bộ giám sát không dùng thông tin tương lai; ngưỡng chỉ lấy từ clip val bình thường | `test_monitor_predictions_use_only_earlier_frames`; đọc `run_monitor` | PASS |
+| AC-11 | Có đối thủ công bằng: encoder, tư thế thật, đổi khung hình; ngoại suy vận tốc, luôn đi, luôn dừng, bộ điều khiển kịch bản | bảng trong báo cáo tự sinh | PASS phần code |
+| AC-12 | Nếu tưởng tượng hoàn hảo thì chọn lệnh gần bằng lựa chọn tốt nhất khi biết trước | `test_perfect_imagination_reaches_the_best_choice` | PASS |
+| AC-13 | Model đã train thắng đối thủ ở vật trượt và sàn ướt | chạy trên GPU | NOT_CHECKED |
+
+Số đo sơ bộ của đối thủ trên mẫu nhỏ (chưa có world model): encoder phát hiện lệnh trễ 18/18, kẹt khớp 17/20, sàn ướt 13/20 (trễ khoảng 1 s), vật trượt khoảng 2 %.
+
 ## Quyết định đã đưa ra
 
 | Quyết định | Lý do |

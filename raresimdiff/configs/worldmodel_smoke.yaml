@@ -7,5 +7,6 @@ train: {hours: 0.05, min_steps: 1, max_steps: 6, batch: 2, lr: 2.0e-4, warmup: 2
         focus: 0.35, log_every: 2, val_every: 3, preview_every: 6, ckpt_minutes: 15, compile: false}
 decoder: {steps: 2, batch: 1, frames: 24}
 reader: {steps: 4, batch: 2, width: 8}
-eval: {batch: 2, max_clips: 2, tune_clips: 1, cache_clips: 1, tolerance: 1000.0, few_steps: 2, dicache: [{thresh: 0.5}], worldcache: [{thresh: 0.5}]}
+eval: {batch: 2, max_clips: 2, tune_clips: 1, cache_clips: 1, tolerance: 1000.0, few_steps: 2, dicache: [{thresh: 0.5}], worldcache: [{thresh: 0.5}],
+       monitor: {steps: 1, samples: 1, fast_steps: 1}, choose: {limit: 1, horizon: 4}}
 gpu: {min_vram_gb: 0, min_disk_gb: 1, min_ram_gb: 1}

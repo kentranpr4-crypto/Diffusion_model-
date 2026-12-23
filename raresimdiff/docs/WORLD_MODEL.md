@@ -119,6 +119,31 @@ The evaluated weights are the EMA weights with the lowest validation loss, not t
 - Baselines: a frozen first frame; commands only; fewer sampler steps.
 - DiCache and WorldCache: settings are chosen on validation clips, then compared once on test clips at batch 1, with intervals over scenarios.
 
+### 4.1 Application 1: a runtime monitor (`worldmodel/monitor.py`)
+
+Does the camera show what the commands should have caused? Every 4 frames the model predicts the next 4 from the real past and the commands alone
+(event signals withheld). Large differences raise an alarm. Thresholds come from normal validation clips, for about 5 % false alarms per clip.
+
+| Compared with | What it stands for |
+|---|---|
+| frame change | the same score without a model: the last seen frame should stay |
+| encoders | residuals of a linear joint-response model fitted on normal clips; the wheel encoder is emulated and reports the commanded motion inside a puddle |
+| true robot pose | the same residuals with the exact base pose, as ideal external localisation would give |
+| world model + encoders | alarm if one of the two alarms, each with half of the false alarm budget |
+
+Reported per event: share detected, delay after the onset, AUROC. Encoders are expected to be hard to beat on delayed commands and jams; the open
+question is what the camera adds for a lost object and a sliding base. A second row with 4 sampler steps shows what an embedded board could afford.
+
+### 4.2 Application 2: choosing a command by imagining its outcome (`worldmodel/choose.py`)
+
+0.4 s after a trolley, person or door starts to move, the model imagines 1.9 s for each of five commands (go, slow, stop, left, right). The keypoint
+reader turns the imagined videos into positions, and the best imagined compromise of progress and safety is chosen. MuJoCo then executes **every**
+candidate from the same state, so the true result of each choice is known. Compared with always go, always stop, constant-velocity extrapolation of
+the obstacle, the reactive scripted controller, and the best candidate in hindsight.
+
+Both applications use the one trained network; nothing is trained for them. They are offline tests in simulation. On a robot, such a monitor may only
+add warnings; it does not replace certified obstacle detection or an emergency stop.
+
 ## 5. Train on the rented GPU (one launch)
 
 Machine: RTX 4090 24 GB, at least 8 CPU cores, 16 GB RAM (32 GB is better), 75 GB free disk (an NVMe disk; the encoded frames need about 43 GB).

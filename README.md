@@ -22,7 +22,7 @@ Simulation only, proxy mobile manipulator (not a humanoid).
 | Path | Content |
 |---|---|
 | [`raresimdiff/README.md`](raresimdiff/README.md) | **Full documentation**: inputs, architecture (7.5 M-parameter DiT, every block), diffusion process, outputs, training, results, demo videos, user guide |
-| [`raresimdiff/`](raresimdiff/) | Source code, configs, tests (95), GPU bundle (`dist/`), docs |
+| [`raresimdiff/`](raresimdiff/) | Source code, configs, tests (103), GPU bundle (`dist/`), docs |
 | [`raresimdiff/docs/WORLD_MODEL.md`](raresimdiff/docs/WORLD_MODEL.md) | **RareWorld** (next stage, not trained yet): a video world model for rare robot events, checked against MuJoCo |
 | [`results/campaign_6989f29631/`](results/campaign_6989f29631/) | Results of the official run: reports, trained model, PPO policies, logs |
 | [`docs/ai-native/tasks/`](docs/ai-native/tasks/) | Research notes and task reports (survey, design, release audits) |
