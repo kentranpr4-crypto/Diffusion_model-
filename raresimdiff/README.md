@@ -31,6 +31,7 @@ Full-resolution video: [lab3d_all_events.mp4](docs/media/lab3d_all_events.mp4). 
 10. [User guide](#10-user-guide)
 11. [Limitations](#11-limitations)
 12. [References](#12-references)
+13. [RareWorld: video world model (next stage, not trained yet)](#13-rareworld-video-world-model-next-stage-not-trained-yet)
 
 ---
 
@@ -463,7 +464,7 @@ A finished run or campaign is never overwritten.
 
 ### 10.7 Tests and quality gates
 ```bash
-python -m pytest                                                      # 62 tests (CPU)
+python -m pytest                                                      # 83 tests (CPU)
 python -m raresimdiff.gates --stage local --data-dir data/raresimdiff_v1   # gates G0–G5
 ```
 `data/raresimdiff_v1` is not in git; extract it from the bundle in `dist/` or rebuild it with `scripts/build_dataset.sh`.
@@ -481,6 +482,7 @@ src/raresimdiff/
   evaluation/      generator metrics, learned-vs-procedural evaluation, demo videos
   rl/              residual environment, vectorised env, PPO, scenario pools, policy evaluation
   policy_integration/  dataset exporters, Gym-style env, policy metrics, learner interfaces
+  worldmodel/      RareWorld: rollouts, video data, causal video DiT, step skipping, physics audit, one-launch runner
   campaign.py      one-shot campaign orchestrator
 configs/  scripts/  tests/  docs/
 ```
@@ -507,3 +509,12 @@ configs/  scripts/  tests/  docs/
 * J. Schulman et al. *Proximal Policy Optimization Algorithms.* 2017.
 * T. Silver et al. *Residual Policy Learning.* 2018; T. Johannink et al. *Residual Reinforcement Learning for Robot Control.* ICRA 2019.
 * MuJoCo physics engine (DeepMind).
+
+## 13. RareWorld: video world model (next stage, not trained yet)
+
+RareWorld predicts the *video* that follows from one start frame, the robot commands and (optionally) the event signal. It is trained on
+384,384 rendered frames of 2,800 generated scenarios, and its videos are scored against the MuJoCo state: does the object fall when it should,
+does the robot follow the commands, and do step-skipping accelerators (DiCache, WorldCache, as studied by RoboWorM) keep the rare physics right?
+
+Code, data pipeline and tests are complete; **there are no quality results yet**, because the single GPU run has not been started.
+Design, data, metrics and the commands for the run: [`docs/WORLD_MODEL.md`](docs/WORLD_MODEL.md).

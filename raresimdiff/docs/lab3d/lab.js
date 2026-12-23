@@ -19,7 +19,7 @@ const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math
 
 // ---------------------------------------------------------------- renderer
 let gl;
-try { gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, preserveDrawingBuffer: true }); }
+try { gl = new T.WebGLRenderer({ canvas: $('view'), antialias: !window.labNoAA, preserveDrawingBuffer: true }); }
 catch (e) { $('msg').textContent = 'This browser has no WebGL, so the 3D lab cannot be drawn.'; throw e; }
 gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 gl.outputEncoding = T.sRGBEncoding; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = .82;
@@ -361,18 +361,41 @@ function bind() {
 }
 let prev = 0;
 function tick(now) {
-  requestAnimationFrame(tick); const dt = Math.min(.1, (now - prev) / 1000); prev = now;
+  if (clip.on) return; requestAnimationFrame(tick); const dt = Math.min(.1, (now - prev) / 1000); prev = now;
   if (tween) { tween.k = Math.min(1, tween.k + dt * 1.8); const e = 1 - (1 - tween.k) ** 3; cam.position.lerpVectors(tween.p0, tween.p, e); orbit.target.lerpVectors(tween.q0, tween.q, e); if (tween.k === 1) tween = null; dirty = true; }
   if (preset !== 'eye') orbit.update(); if (playing) { clock += dt * speed; if (clock >= total) { clock = total; setPlay(false); } dirty = true; }
   if (dirty && !window.labManual) { dirty = false; draw(frame(clock)); }
 }
+// Dataset rendering (scripts/render_worldmodel_data.js): one run, recorded frames only, no overlays, no interpolation, fixed camera per clip.
+const clip = {
+  on: false,
+  open(r, o) { // o: { w, h, fov, cam: [x, y, z], at: [x, y, z], sun: [azimuth rad, height m, warmth 0..1, strength] }
+    if (rec) for (const R of [A, B]) if (R) { R.g.traverse(e => e.geometry && e.geometry.dispose()); world.remove(R.g); } noiseTrails.forEach(t => { t.geometry.dispose(); world.remove(t); }); noiseTrails = [];
+    clip.on = window.labManual = true; clip.box = null; rec = r; buildRoom(r); A = B = makeRun('ppo'); A.info.visible = A.phys.visible = tablePhys.visible = false; A.skin.visible = tableSkin.visible = true;
+    gl.setPixelRatio(1); gl.setSize(o.w, o.h, false); gl.setScissorTest(false); gl.setViewport(0, 0, o.w, o.h);
+    const [az, ht, warm, k] = o.sun, q = sun.target.position; sun.position.set(q.x + 3.3 * Math.cos(az), q.y + 3.3 * Math.sin(az), ht); sun.color.set('#ffffff').lerp(new T.Color('#ffd9a8'), warm); sun.intensity = 3.6 * k;
+    cam.fov = o.fov; cam.aspect = o.w / o.h; cam.position.set(...o.cam); cam.up.set(0, 0, 1); cam.lookAt(...o.at); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); clip.o = o;
+    for (const g of walls) g.visible = (cam.position.x - g.position.x) * g.normal.x + (cam.position.y - g.position.y) * g.normal.y > .05;
+  },
+  region() { // screen rectangle that can change: moving bodies plus everything their shadows sweep on the way down to the floor
+    const bb = new T.Box3(), v = new T.Vector3(), L = sun.target.position.clone().sub(sun.position).normalize(), { w, h } = clip.o; let x0 = 1, y0 = 1, x1 = -1, y1 = -1;
+    for (const m of [A.robot, ...A.objs.map(q => q.s), ...A.obst.map(q => q.s)]) { bb.setFromObject(m).expandByScalar(.03);
+      for (let i = 0; i < 16; i++) { v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z); if (i & 8) v.addScaledVector(L, Math.max(0, v.z) / -L.z);
+        v.applyMatrix4(cam.matrixWorldInverse); if (v.z > -.05) return [0, 0, w, h]; v.applyMatrix4(cam.projectionMatrix); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } }
+    const X = q => Math.min(w, Math.max(0, (q + 1) / 2 * w)), Y = q => Math.min(h, Math.max(0, (q + 1) / 2 * h)); return [Math.floor(X(x0)) - 12, Math.floor(Y(y0)) - 12, Math.ceil(X(x1)) + 12, Math.ceil(Y(y1)) + 12];
+  },
+  frame(i, full) { const R = A.run; place(A, R.o[i], R.b[i], R.r[i]); A.robot.eyes(!!R.eye[i]); world.updateMatrixWorld(true); const b = clip.region(), p = clip.box; clip.box = b;
+    if (p && !full) { const x = Math.min(b[0], p[0]), y = Math.min(b[1], p[1]); gl.setScissorTest(true); gl.setScissor(x, y, Math.max(b[2], p[2]) - x, Math.max(b[3], p[3]) - y); } else gl.setScissorTest(false); gl.render(scene, cam); },
+  matrices: () => ({ view: cam.matrixWorldInverse.elements.slice(), proj: cam.projectionMatrix.elements.slice() }),
+  read(buf) { const g = gl.getContext(), w = gl.domElement.width, h = gl.domElement.height; buf = buf && buf.length === w * h * 4 ? buf : new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, buf); return buf; } // bottom row first
+};
 async function start() {
   const r = await fetch('replays.json'); if (!r.ok) throw new Error(r.status); const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; $('msg').textContent = `Loading recorded physics, ${(n / 1e6).toFixed(1)} MB`; }
   all = JSON.parse(await new Blob(parts).text()); bind(); gl.setSize($('stage').clientWidth, $('stage').clientHeight, false);
   load(all.find(x => slug(x) === location.hash.slice(1)) || all.find(x => x.id === 'slip_and_perception-030') || all[0]); $('msg').remove();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { clock = DENOISE + SETTLE + 2.2; setPlay(false); } requestAnimationFrame(t => { prev = t; tick(t); });
-  window.lab = { all, load: id => load(all.find(x => x.id === id)), at: t => { clock = t; draw(frame(t)); }, view: setView, set: o => { Object.assign(show, o); if (o.mode) { mode = o.mode; for (const b of document.querySelectorAll('[name=who]')) b.checked = b.value === mode; } for (const k of ['forces', 'sensing', 'phys']) $(k).checked = show[k]; }, pose: (p, q) => { cam.position.set(...p); orbit.target.set(...q); orbit.update(); }, get total() { return total; }, get current() { return rec; }, SIM: DENOISE + SETTLE };
+  window.lab = { all, clip, load: id => load(all.find(x => x.id === id)), at: t => { clock = t; draw(frame(t)); }, view: setView, set: o => { Object.assign(show, o); if (o.mode) { mode = o.mode; for (const b of document.querySelectorAll('[name=who]')) b.checked = b.value === mode; } for (const k of ['forces', 'sensing', 'phys']) $(k).checked = show[k]; }, pose: (p, q) => { cam.position.set(...p); orbit.target.set(...q); orbit.update(); }, get total() { return total; }, get current() { return rec; }, SIM: DENOISE + SETTLE };
 }
 start().catch(e => { $('msg').textContent = location.protocol === 'file:' ? 'Open this page through a web server: run "python3 -m http.server" in this folder, then visit localhost:8000.' : 'The recorded physics did not load: ' + e.message; });
 }

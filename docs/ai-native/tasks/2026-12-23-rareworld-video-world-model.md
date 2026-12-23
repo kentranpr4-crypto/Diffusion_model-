@@ -1,0 +1,71 @@
+# RareWorld: video world model cho rare event, task report (AI Work Method)
+
+Ngày: 2026-12-23 · Chủ việc: người dùng · Phạm vi: dữ liệu video + model + train một lệnh + đánh giá, **dừng trước lần train GPU**.
+
+## TIP
+
+```text
+ID / Chủ việc:        RAREWORLD / người dùng
+Mục tiêu:             Video world model của riêng dự án: từ một khung đầu + lệnh robot (+ tín hiệu sự kiện) sinh ra video tương lai, kiểm được
+                      bằng sự thật MuJoCo; đo xem các bộ tăng tốc kiểu DiCache / WorldCache (theo RoboWorM) có làm hỏng vật lý hiếm không.
+Input / Scope:        Generator và policy đã train của campaign_6989f29631; 3D lab (docs/lab3d) làm renderer; RoboWorM làm tham chiếu.
+Đầu ra / Nơi lưu:     raresimdiff/src/raresimdiff/worldmodel/, scripts/render_worldmodel_data.js, run_worldmodel_once.sh,
+                      configs/worldmodel_4090.yaml, docs/WORLD_MODEL.md, dữ liệu data/worldmodel_v1 (không nằm trong git của nhánh code).
+Giới hạn:             Không tự train GPU; không push khi chưa duyệt; không bịa số đo GPU.
+Được tự làm:          Kích thước model, độ phân giải, số clip, cách chia tập, chỉ số đánh giá.
+Cần chủ việc quyết:   Push code + dữ liệu video lên GitHub; thuê GPU; chạy lần train duy nhất.
+Giả định:             Máy thuê là RTX 4090 24 GB, có internet, từ 8 CPU core, 16 GB RAM, 30 GB đĩa trống.
+```
+
+## Tiêu chí nghiệm thu (AC)
+
+| AC | Tiêu chí quan sát được | Cách kiểm |
+|---|---|---|
+| AC-01 | Video khớp lệnh, robot, vật thể theo từng khung | phát lại lệnh trong MuJoCo; bám ảnh độc lập so với toạ độ chiếu; camera Python = camera render |
+| AC-02 | Không kịch bản nào nằm ở hai tập train / val / test | hash theo kịch bản, đếm trên toàn bộ index |
+| AC-03 | Bộ chấm bắt được lỗi cài sẵn: khớp bị giãn, robot giật, vật nhảy chỗ hoặc lơ lửng | test tự động |
+| AC-04 | Báo sai trên vật lý thật khoảng 5 % ở tập test | hàng `real video` trong báo cáo đánh giá |
+| AC-05 | Toàn bộ pipeline đo tốc độ → mã hoá → train → sinh → chấm → báo cáo chạy được với model tí hon trên CPU | test tự động |
+| AC-06 | Trước khi train: tự đo tốc độ trên GPU thật, in giờ xong, dừng nếu quá chậm | test tự động (nhánh từ chối) + chạy trên GPU |
+
+## Quyết định đã đưa ra
+
+| Quyết định | Lý do |
+|---|---|
+| Hướng B: train world model nhỏ của riêng mình thay vì chạy RoboWorM trên model lớn | RoboWorM đo và tăng tốc world model có sẵn, không sinh dữ liệu; model lớn không fine-tune được trong 24 GB |
+| 2.800 kịch bản × 2 clip cùng khung đầu, khác lệnh | buộc model phải đọc lệnh; dùng để đo "video có theo lệnh không" |
+| Ẩn tín hiệu sự kiện ở 25 % cửa sổ train | một lần train trả lời được cả hai câu hỏi "có sự kiện" và "chỉ có lệnh" |
+| Độ dài train = ngân sách giờ, quy ra số bước sau khi đo GPU thật | chỉ có một lần train, không được vượt giờ dự kiến |
+| Chọn trọng số theo val loss thấp nhất | lần train trước bị overfit sau bước 6.000 |
+| Bỏ đoán độ sâu trong bộ đọc, giải tư thế robot từ 8 điểm ảnh; đưa khung đầu có đánh dấu vật vào bộ đọc | phép thử CPU cho thấy cách ban đầu sai 353 mm với vật thể (xem dưới) |
+| DiCache / WorldCache viết lại từ adapter của RoboWorM (Apache-2.0), không chép repo gốc | repo gốc của hai phương pháp không ghi giấy phép |
+
+## Phép thử trên CPU (không phải kết quả chất lượng)
+
+| Phép thử | Kết quả |
+|---|---|
+| Model 3,0 M tham số học thuộc 2 clip cùng khung đầu, khác lệnh (2.355 bước, 22 phút) | sai số latent so với clip đúng 0,045 và 0,008; so với clip kia 0,40; đứng yên 0,33 và 0,40 |
+| Bộ đọc bản đầu (đoán độ sâu), 40 clip chưa thấy | robot 57 / 118 mm (gắp / di chuyển), vật 353 mm, xe đẩy 315 mm |
+| Bộ đọc bản dùng, cùng 40 clip, mạng hẹp 1/4, 10 phút | robot 21 / 18 mm, vật trung vị 11 mm (trung bình 61), xe đẩy 37 mm; "vật kết thúc đúng chỗ" mới đọc đúng 67 % |
+
+Điểm cần theo dõi: tỉ lệ 67 % là trần của chỉ số "vật kết thúc đúng chỗ" nếu bộ đọc không khá hơn. Bản chính thức train với số ảnh gấp khoảng 33 lần;
+hàng `real video` trong báo cáo cho biết trần thật.
+
+## Báo cáo bàn giao (tự kiểm, chưa có kiểm độc lập)
+
+**Trạng thái: PARTIAL.** Code và test xong; chưa có lần train nào trên GPU nên chưa có kết quả chất lượng.
+
+| AC | Kết quả | Evidence |
+|---|---|---|
+| AC-01 | PASS trên mẫu | phát lại lệnh trong MuJoCo khớp trạng thái (2e-3); bám ảnh độc lập 39 clip, 612 điểm: lệch 0,37 px và 0,02 khung; cố tình dịch 1 khung thì đo ra 1,05 |
+| AC-02 | PASS | 5.600 clip, 2.800 kịch bản, 0 kịch bản nằm ở hai tập (train 5.042, val 210, test 348 clip) |
+| AC-03 | PASS | `test_audit_catches_injected_faults`, `test_object_report_sees_teleport_floating_and_vanishing` |
+| AC-04 | NOT_CHECKED | cần bộ đọc chính thức train trên GPU; phép thử nhỏ (20 clip hiệu chuẩn) báo sai 10 đến 19 %, mẫu quá ít để kết luận |
+| AC-05 | PASS | `test_pipeline_end_to_end`, `test_interrupted_training_continues_identically` (nối tiếp giống hệt từng bit) |
+| AC-06 | PASS phần CPU | `test_plan_refuses_a_gpu_that_is_too_slow`; nhánh CUDA (bf16, torch.compile, đo VRAM) NOT_CHECKED vì máy này không có GPU |
+
+Kiểm đã chạy: 83 test (62 test cũ + 21 test của phần mới); 9 kiểm tra giao diện trang 3D lab sau khi sửa `lab.js`.
+
+Thời gian train: **ước tính, chưa đo**. Một bước train cần 28,2 TFLOP (đếm bằng `FlopCounterMode`). Nếu RTX 4090 đạt 40 đến 80 TFLOPS thực tế thì
+mỗi bước mất 0,35 đến 0,71 giây; ngân sách train tối đa 10 giờ, cộng chuẩn bị và đánh giá khoảng 2 đến 3 giờ. Số đo thật do
+`run_worldmodel_once.sh --estimate-only` in ra trên máy thuê trước khi train.

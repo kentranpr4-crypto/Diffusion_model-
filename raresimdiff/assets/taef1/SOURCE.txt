@@ -1,0 +1,1 @@
+Weights of TAEF1 (Tiny AutoEncoder for FLUX.1) by Ollin Boer Bohan, github.com/madebyollin/taesd, commit fdbae2d, MIT licence.

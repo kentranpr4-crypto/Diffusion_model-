@@ -1,0 +1,35 @@
+# One GPU launch for the video world model (RTX 4090, 24 GB). The training length is a TIME budget: the launcher measures this GPU first,
+# turns train.hours into a fixed number of steps, prints the finish time and only then starts. Nothing is retrained automatically.
+name: rareworld
+seed: 1234
+model: {dim: 512, depth: 12, heads: 8}          # 54 M parameters
+flow: {window: 16, shift: 2.0, forcing_prob: 0.5, history_noise: 0.15, ev_drop: 0.25, motion_weight: 4.0, steps: 20, chunk: 4}
+train:
+  hours: 10.0
+  min_steps: 20000        # abort before training if the GPU cannot reach this in the budget
+  max_steps: 80000
+  batch: 16               # windows of 16 frames; split into micro-batches only if memory requires it
+  lr: 2.0e-4
+  warmup: 1000
+  min_lr_ratio: 0.05
+  weight_decay: 0.01
+  ema: 0.9995
+  grad_clip: 1.0
+  focus: 0.35             # share of windows placed on the moment an event acts
+  log_every: 50
+  val_every: 2000
+  preview_every: 5000
+  ckpt_minutes: 15
+  compile: true           # torch.compile, falls back to eager if it fails
+decoder: {steps: 4000, batch: 16, frames: 12000}
+reader: {steps: 12000, batch: 48, width: 64}
+eval:
+  batch: 16
+  max_clips: 0            # 0 = all test clips
+  tune_clips: 32
+  cache_clips: 120
+  tolerance: 0.05         # allowed growth of robot/object error when tuning the step skippers on val
+  few_steps: 10           # honest baseline for caching: simply fewer sampler steps
+  dicache: [{thresh: 0.05}, {thresh: 0.1}, {thresh: 0.2}, {thresh: 0.35}, {thresh: 0.2, probe: 2}]
+  worldcache: [{thresh: 0.1}, {thresh: 0.2}, {thresh: 0.4}, {thresh: 0.7}, {thresh: 0.4, probe: 2}]
+gpu: {min_vram_gb: 20, min_disk_gb: 30, min_ram_gb: 16}
