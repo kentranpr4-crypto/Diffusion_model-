@@ -151,7 +151,8 @@ add warnings; it does not replace certified obstacle detection or an emergency s
 
 ## 5. Train on the rented GPU (one launch)
 
-Machine: RTX 4090 24 GB, at least 8 CPU cores, 16 GB RAM (32 GB is better), 75 GB free disk (an NVMe disk; the encoded frames need about 44 GB).
+Machine: RTX 4090 24 GB, at least 8 CPU cores, 16 GB RAM (32 GB is better), a 100 GB NVMe disk. The launcher asks for 75 GB
+free after the dataset and the Python packages are installed; the encoded frames need about 44 GB.
 
 Get the code, then the videos (2.6 GB, kept on the separate branch `wm-data` so that the code branch stays small; the clone needs twice that on disk):
 
