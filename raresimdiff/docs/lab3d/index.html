@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RareSim lab</title>
+<meta name="claude:search" content="Interactive 3D robotics simulation lab in the browser. Pick a rare event and a severity, watch a diffusion model denoise the scene into place, then replay the recorded MuJoCo physics with a scripted controller and a learned policy side by side. Orbit, zoom, scrub the timeline, show forces, sensing error and collision shapes. A bright lab room with a mobile robot, bench and trolleys; also a robot simulator viewer or digital twin replay.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15181a);--ink:light-dark(#14171a,#eef0f0);--soft:light-dark(#565e64,#a9b1b5);--line:light-dark(#d3d8da,#343a3e);--fill:light-dark(#eef1f1,#23282b);--ev:#ff5a1f;--evt:light-dark(#bb3805,#ff9468);--ppo:light-dark(#00796b,#3fbcac);--scr:light-dark(#2463eb,#7ba4ff);--ok:#1d8a4e;--bad:#c22a1c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,"Segoe UI",Arial,sans-serif;overflow-x:clip;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 340px}
+h1{font:700 32px/1 "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;margin:0}
+h2{font:600 16px/1.2 Barlow,Arial,sans-serif;margin:0 0 8px}
+p{margin:0}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 20px;border-bottom:1px solid var(--line)}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+legend{float:left;font-size:14px;color:var(--soft);padding:0 6px 0 0}
+label{cursor:pointer}
+input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+fieldset label span,button,select{display:inline-flex;align-items:center;min-height:44px;padding:0 11px;border-radius:7px;font:500 15px Barlow,"Segoe UI",Arial,sans-serif;background:var(--fill);color:var(--ink);border:0;cursor:pointer}
+fieldset input:checked+span,button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input:focus-visible+span,button:focus-visible,select:focus-visible,summary:focus-visible,#seek:focus-visible,.chk input:focus-visible{outline:3px solid var(--ev);outline-offset:2px}
+#stage{position:relative;overflow:hidden;background:#c9ced2;min-height:0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+#msg{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center;color:#14171a;font-weight:500}
+.hud{position:absolute;top:12px;left:12px;max-width:calc(50% - 24px);padding:9px 13px;border-radius:7px;background:#fffffff0;color:#14171a;pointer-events:none;line-height:1.3;border-left:0}
+.hud[hidden]{display:none}
+.hud em{font:700 19px/1.1 "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;display:block}
+#hA em{color:#2463eb}#hB em{color:#00796b}
+.hud b{display:inline-block;font-weight:600;font-size:15px;border-radius:5px}
+.hud b.ok,.hud b.bad{color:#fff;padding:1px 8px;margin:3px 0}
+.hud b.ok{background:var(--ok)}.hud b.bad{background:var(--bad)}
+.hud small{display:block;font-size:13px;color:#4c5358;font-variant-numeric:tabular-nums}
+#stage[data-split=cols] #hB{left:calc(50% + 12px)}
+#stage[data-split=rows] #hB{top:calc(50% + 12px)}
+#stage[data-split=rows] .hud,#stage[data-split=one] .hud{max-width:calc(100% - 24px)}
+#stage[data-split=cols]::after,#stage[data-split=rows]::after{content:"";position:absolute;background:#fff;pointer-events:none}
+#stage[data-split=cols]::after{left:calc(50% - 1.5px);width:3px;top:0;bottom:0}
+#stage[data-split=rows]::after{top:calc(50% - 1.5px);height:3px;left:0;right:0}
+#cap{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#14171ae8;color:#fff;padding:7px 14px;border-radius:7px;font-weight:500;font-size:15px;max-width:calc(100% - 24px);text-align:center;pointer-events:none;z-index:1;font-variant-numeric:tabular-nums}
+aside{overflow-y:auto;border-left:1px solid var(--line);padding:16px 20px 20px;display:flex;flex-direction:column;gap:18px}
+#lead{font-size:17px;line-height:1.35;font-weight:500}
+#pick{margin-top:6px;font-size:14px;color:var(--soft)}
+#pick.sel{color:var(--evt);font-weight:600}
+#params{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px;line-height:1.2}
+#params li{display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+#params output{font-weight:600;font-variant-numeric:tabular-nums}
+#params i{grid-column:1/-1;height:5px;border-radius:3px;background:var(--fill);overflow:hidden}
+#params i b{display:block;height:100%;background:var(--ink);border-radius:3px}
+#params.noisy i b{background:var(--ev)}#params.noisy output{color:var(--evt)}
+#chart{width:100%;height:120px;display:block}
+#chart text{font-size:13px;fill:var(--soft)}#chart line{stroke:var(--line)}#chart rect{fill:var(--ev);opacity:.28}#chart path{fill:none;stroke-width:2.5;stroke-linejoin:round}
+#play-x{stroke:var(--ink)!important;stroke-width:1.5}
+.key{display:flex;gap:16px;font-size:14px;color:var(--soft)}
+.key span::before{content:"";display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+details{border-top:1px solid var(--line);padding-top:4px;font-size:15px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details p{margin:0 0 10px;color:var(--soft)}
+footer{grid-column:1/-1;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:10px 14px;align-items:center;padding:10px 20px;border-top:1px solid var(--line)}
+#play{background:var(--ev);color:#14171a;font-weight:600;min-width:84px;justify-content:center}
+.jump{display:flex;gap:4px}
+#track{position:relative;height:44px;display:flex;align-items:center}
+#track::before{content:"";position:absolute;inset:18px 0;border-radius:4px;background:var(--line)}
+#segD,#segE{position:absolute;top:18px;height:8px;pointer-events:none}
+#segD{left:0;border-radius:4px 0 0 4px;background:light-dark(#8b949a,#6b747a)}#segE{background:var(--ev)}
+#seek{appearance:none;-webkit-appearance:none;position:relative;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;border-radius:5px;background:var(--ink);border:2px solid var(--bg)}
+#seek::-moz-range-thumb{width:14px;height:22px;border-radius:5px;background:var(--ink);border:2px solid var(--bg)}
+select{appearance:none;-webkit-appearance:none;font-size:16px}
+@media(max-width:1000px){html,body{height:auto}body{display:flex;flex-direction:column}#stage{height:min(62vh,640px);min-height:400px}aside{border-left:0;overflow:visible}footer{order:2;border-block:1px solid var(--line);border-top:0;grid-template-columns:auto auto minmax(0,1fr)}aside{order:3}#track{grid-column:1/-1;grid-row:1}footer fieldset{grid-column:1/-1}}
+@media(min-width:620px) and (max-width:1000px){aside{display:grid;grid-template-columns:1fr 1fr;align-items:start}aside section:first-child,aside details{grid-column:1/-1}footer{grid-template-columns:auto auto auto minmax(0,1fr)}footer fieldset{grid-column:auto;justify-self:end}}
+@media(max-width:760px){legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:620px){header{padding:10px 16px;gap:6px 12px}h1{width:100%;font-size:28px}aside,footer{padding-inline:16px}#stage{height:70vh;min-height:480px}fieldset label span{padding:0 9px}.hud{padding:6px 10px;max-width:calc(100% - 24px)}.hud em{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>RareSim lab</h1>
+  <fieldset id="evs-w"><legend>Event</legend><span id="evs" style="display:contents"></span></fieldset>
+  <fieldset><legend>Severity</legend>
+    <label><input type="radio" name="sev" id="sev-30" value="0.3"><span>0.30</span></label>
+    <label><input type="radio" name="sev" id="sev-60" value="0.6"><span>0.60</span></label>
+    <label><input type="radio" name="sev" id="sev-85" value="0.85"><span>0.85</span></label></fieldset>
+  <fieldset><legend>Robots</legend>
+    <label><input type="radio" name="who" id="who-both" value="both" checked><span>Both</span></label>
+    <label><input type="radio" name="who" id="who-base" value="baseline"><span>Scripted</span></label>
+    <label><input type="radio" name="who" id="who-ppo" value="ppo"><span>Learned</span></label></fieldset>
+</header>
+<main id="stage">
+  <canvas id="view" aria-label="3D view of the lab. Drag to orbit, scroll or pinch to zoom."></canvas>
+  <div class="hud" id="hA" hidden><em>Scripted controller</em><b></b><small></small></div>
+  <div class="hud" id="hB" hidden><em>Learned policy (PPO)</em><b></b><small></small></div>
+  <div id="cap" hidden></div>
+  <div id="msg">Loading recorded physics</div>
+</main>
+<aside>
+  <section><p id="lead"></p><p id="pick"></p></section>
+  <section><h2>What the model generated</h2><ul id="params"></ul></section>
+  <section><h2 id="ct"></h2><svg id="chart" role="img" aria-label="Both runs over time"><g id="plot"></g><line id="play-x" y1="8" y2="102"/></svg>
+    <div class="key"><span style="--c:var(--scr)">Scripted</span><span style="--c:var(--ppo)">Learned</span></div></section>
+  <section><h2>Show in the scene</h2>
+    <label class="chk"><input type="checkbox" id="forces" checked>Forces and paths</label>
+    <label class="chk"><input type="checkbox" id="sensing" checked>Where the robot thinks the object is</label>
+    <label class="chk"><input type="checkbox" id="phys">Collision shapes used by the physics</label>
+    <button id="win" type="button" aria-pressed="false">Show a scene the learned policy wins</button></section>
+  <details><summary>What is real here</summary>
+    <p>The scene comes from a 7.5-million-parameter diffusion model. The first part of the timeline shows its 50 denoising steps, drawn from the actual noisy values, with sizes and far positions limited so they stay in view.</p>
+    <p>Everything that moves afterwards is recorded MuJoCo physics: joints, objects, trolleys, finger forces and the position the robot believes. Its eyes turn red while it has no valid view of the object. The room, the robot’s shell and the trolley shape are decoration around simple collision shapes. Tick the last box above to see those.</p>
+    <p>The robot is a stand-in mobile arm, not a humanoid, and nothing here ran on hardware.</p>
+    <p>One scene proves little. Over 3,000 unseen scenes, policies trained like this one succeeded in 64.6 % (mean of five runs) against 58.8 % for the scripted controller. The diffusion-made scenes were not what helped: policies trained without them reached 65.1 %, no measurable difference.</p></details>
+</aside>
+<footer>
+  <button id="play" type="button">Pause</button>
+  <span class="jump"><button id="gen" type="button">Generate</button><button id="sim" type="button">Simulate</button></span>
+  <div id="track"><span id="segD"></span><span id="segE"></span><input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Timeline"></div>
+  <select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+  <fieldset><legend>Camera</legend>
+    <label><input type="radio" name="cam" id="cam-over" value="over" checked><span>Room</span></label>
+    <label><input type="radio" name="cam" id="cam-close" value="close"><span>Close</span></label>
+    <label><input type="radio" name="cam" id="cam-top" value="top"><span>Top</span></label>
+    <label><input type="radio" name="cam" id="cam-eye" value="eye"><span>Robot eye</span></label></fieldset>
+</footer>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script>document.getElementById('cap').hidden=false</script>
+<script src="lab.js"></script>
+</body>
+</html>

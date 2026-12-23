@@ -120,3 +120,20 @@ AC-C1 code campaign + RL có test; AC-C2 pilot CPU chứng minh policy học đ�
 **Chưa kiểm:** đường chạy CUDA; mở rộng theo số nhân (giả định 80 % hiệu suất); kết quả cuối với 5 seed và 1,2M quyết định mỗi run. Thiên lệch đã biết: tập đánh giá thuộc họ generator thủ tục.
 
 **Trạng thái: `AWAITING_USER_APPROVAL_FOR_GPU_RUN`.**
+
+## Cập nhật 2026-12-23: 3D lab viewer
+
+**TIP:** Mục tiêu: demo trông như một phòng lab mô phỏng thật, xem được 3D tương tác, nhưng mọi chuyển động vẫn lấy từ MuJoCo.
+Giới hạn: không train lại, không đổi model/dataset/kết quả; phần trang trí phải ghi rõ là trang trí.
+
+| AC | Kết quả | Evidence |
+|---|---|---|
+| AC-L1 Viewer 3D tương tác (xoay, zoom, tua, 4 camera, so sánh 2 bộ điều khiển) | PASS | `docs/lab3d`; kiểm bằng Chromium: 9/9 mục thao tác thật, 0 lỗi script; xem ở 1360, 720, 390 px, sáng và tối |
+| AC-L2 Dữ liệu replay đúng với sampler và simulator | PASS | `tests/integration/test_export_replay.py` (4 test): trace không đổi mẫu sinh ra; rollout ghi lại trùng rollout thường; 4 cảnh severity 0,85 trùng tham số và kết quả của `demo_all_events.mp4.json` |
+| AC-L3 Video + GIF mới cho README | PASS | `docs/media/lab3d_*.{mp4,gif}`, quay bằng `scripts/record_lab3d.js` |
+| AC-L4 Không phá phần cũ | PASS | 62/62 test pass (58 cũ + 4 mới), chạy ngày 2026-12-23 |
+
+Tự kiểm, không phải kiểm độc lập. **Chưa kiểm:** tốc độ khung hình trên GPU thật và điện thoại thật (ở đây chỉ có WebGL phần mềm); Safari/Firefox.
+Policy hiển thị là `diffusion_s0`; replay chạy với MuJoCo 4.0.1 trên CPU, campaign chính thức dùng 3.17.0.
+
+**Trạng thái: `DONE`** (chưa push, chờ chủ việc duyệt).
